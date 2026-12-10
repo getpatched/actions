@@ -176,9 +176,11 @@ def _checked_packages_index(snapshot_root, suite, component, architecture, relea
         try:
             compressed = _read_url(url, MAX_INDEX_BYTES)
         except HTTPError as error:
-            if error.code == 404 or error.code >= 500:
+            if error.code in {404, 408, 429} or error.code >= 500:
+                error.close()
                 unavailable.append(f"{relative}:HTTP {error.code}")
                 continue
+            error.close()
             raise RuntimeError("Ubuntu Snapshot package index could not be retrieved") from error
         except (URLError, TimeoutError, OSError) as error:
             unavailable.append(f"{relative}:unavailable")
@@ -316,6 +318,7 @@ def _download_archive_package(record, destination):
         try:
             data = _read_url(url, min(MAX_PACKAGE_BYTES, MAX_TOTAL_BYTES))
         except HTTPError as error:
+            error.close()
             if error.code == 404:
                 errors.append(f"{urlsplit(url).hostname}:404")
                 continue

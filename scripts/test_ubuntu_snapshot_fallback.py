@@ -93,6 +93,30 @@ class FallbackTests(unittest.TestCase):
         self.assertEqual(size, len(packages_gz))
         self.assertTrue(url.endswith("Packages.gz"))
 
+    def test_signed_gzip_index_retries_after_transient_xz_http_status(self):
+        packages_gz = gzip.compress(PACKAGE_RECORD.encode())
+        release = (
+            "SHA256:\n"
+            f" {hashlib.sha256(PACKAGES_XZ).hexdigest()} {len(PACKAGES_XZ)} main/binary-amd64/Packages.xz\n"
+            f" {hashlib.sha256(packages_gz).hexdigest()} {len(packages_gz)} main/binary-amd64/Packages.gz\n"
+            "SHA1:\n"
+        )
+
+        for status in (408, 429):
+            def read_url(url, _limit):
+                if url.endswith("Packages.xz"):
+                    raise fallback.HTTPError(url, status, "transient", None, None)
+                self.assertTrue(url.endswith("Packages.gz"))
+                return packages_gz
+
+            with self.subTest(status=status), mock.patch.object(fallback, "_read_url", side_effect=read_url):
+                contents, _, _, url = fallback._checked_packages_index(
+                    "https://snapshot.ubuntu.com/ubuntu/20261025T000000Z",
+                    "focal", "main", "amd64", release,
+                )
+            self.assertIn("Package: libxfixes3", contents)
+            self.assertTrue(url.endswith("Packages.gz"))
+
     def test_recovery_verifies_signed_index_hash_and_package_bytes(self):
         def read_url(url, _limit):
             if url.endswith("/dists/focal/InRelease"):
