@@ -255,6 +255,79 @@ class FallbackTests(unittest.TestCase):
             self.assertEqual(report["verifiedPackages"][0]["ubuntuArchiveSigner"],
                              "790BC7277767219C42C86F933B4FE6ACC0B21F32")
 
+    def test_recovery_retries_transient_snapshot_inrelease_failures(self):
+        attempts = 0
+
+        def read_url(url, _limit):
+            nonlocal attempts
+            if url.endswith("/dists/focal/InRelease"):
+                attempts += 1
+                if attempts < 3:
+                    status = 503 if attempts == 1 else 500
+                    raise fallback.HTTPError(url, status, "transient Snapshot failure", None, None)
+                return INRELEASE
+            if url.endswith("/main/binary-amd64/Packages.xz"):
+                return PACKAGES_XZ
+            if url == fallback.ARCHIVE_BASES[0] + "pool/main/libx/libxfixes/libxfixes3_5.0.3-2_amd64.deb":
+                return PACKAGE
+            raise AssertionError(f"unexpected fetch: {url}")
+
+        with tempfile.TemporaryDirectory() as temp, \
+                mock.patch.object(fallback, "_read_url", side_effect=read_url), \
+                mock.patch.object(fallback, "_verify_inrelease", return_value=(
+                    RELEASE, "790BC7277767219C42C86F933B4FE6ACC0B21F32")):
+            root = Path(temp)
+            verified = fallback.download_verified_fallbacks(
+                [SNAPSHOT_URL], PROFILE, root / "apt-fallback", root / "report.json",
+                keyring=root / "fixture.gpg",
+            )
+
+        self.assertEqual(verified, [SNAPSHOT_URL])
+        self.assertEqual(attempts, 3)
+
+    def test_inrelease_retry_stops_after_three_transient_responses(self):
+        attempts = 0
+
+        def read_url(url, _limit):
+            nonlocal attempts
+            if url.endswith("/dists/focal/InRelease"):
+                attempts += 1
+                raise fallback.HTTPError(url, 503, "Snapshot unavailable", None, None)
+            raise AssertionError(f"unexpected fetch: {url}")
+
+        with tempfile.TemporaryDirectory() as temp, \
+                mock.patch.object(fallback, "_read_url", side_effect=read_url), \
+                mock.patch.object(fallback.time, "sleep"):
+            root = Path(temp)
+            with self.assertRaises(fallback.HTTPError):
+                fallback.download_verified_fallbacks(
+                    [SNAPSHOT_URL], PROFILE, root / "apt-fallback", root / "report.json",
+                    keyring=root / "fixture.gpg",
+                )
+
+        self.assertEqual(attempts, 3)
+
+    def test_inrelease_retry_does_not_repeat_permanent_http_errors(self):
+        attempts = 0
+
+        def read_url(url, _limit):
+            nonlocal attempts
+            if url.endswith("/dists/focal/InRelease"):
+                attempts += 1
+                raise fallback.HTTPError(url, 404, "not found", None, None)
+            raise AssertionError(f"unexpected fetch: {url}")
+
+        with tempfile.TemporaryDirectory() as temp, \
+                mock.patch.object(fallback, "_read_url", side_effect=read_url):
+            root = Path(temp)
+            with self.assertRaises(fallback.HTTPError):
+                fallback.download_verified_fallbacks(
+                    [SNAPSHOT_URL], PROFILE, root / "apt-fallback", root / "report.json",
+                    keyring=root / "fixture.gpg",
+                )
+
+        self.assertEqual(attempts, 1)
+
     def test_recovery_fails_closed_on_package_digest_mismatch(self):
         wrong = PACKAGE + b" altered"
 
