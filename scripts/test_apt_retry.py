@@ -103,12 +103,17 @@ exit 0
 
     def test_clean_install_uses_retry_helper_for_network_apt_operations(self):
         containerfile = (SCRIPTS / "install.Containerfile").read_text()
+        build_containerfile = (SCRIPTS / "build.Containerfile").read_text()
         build_ci = (SCRIPTS / "build_ci.py").read_text()
         self.assertIn("COPY apt-retry.sh /usr/local/bin/getpatched-apt-retry.sh", containerfile)
         self.assertIn('. /usr/local/bin/getpatched-apt-retry.sh', containerfile)
         self.assertIn("getpatched_apt_update;", containerfile)
         self.assertEqual(containerfile.count("getpatched_apt_retry "), 2)
         self.assertIn('shutil.copyfile(script_dir / "apt-retry.sh", selected / "apt-retry.sh")', build_ci)
+        self.assertIn(". /descriptors/apt-retry.sh", build_containerfile)
+        self.assertIn("getpatched_apt_update;", build_containerfile)
+        self.assertEqual(build_containerfile.count("getpatched_apt_retry "), 3)
+        self.assertIn('shutil.copyfile(script_dir / "apt-retry.sh", descriptors / "apt-retry.sh")', build_ci)
         self.assertIn("Acquire::AllowInsecureRepositories=false", containerfile)
 
 
