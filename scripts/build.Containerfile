@@ -14,6 +14,7 @@ RUN --mount=type=bind,target=/descriptors --mount=type=secret,id=runner-ca,targe
     . /descriptors/apt-retry.sh; \
     export GETPATCHED_APT_CAFILE=/etc/ssl/certs/ca-certificates.crt; \
     export GETPATCHED_APT_LISTS_DIR=/var/lib/apt/lists; \
+    export GETPATCHED_APT_INDEX_FALLBACK_DIR=/tmp/getpatched-apt-fallback; \
     test -n "$APT_SOURCES_B64"; \
     rm -f /etc/apt/sources.list.d/*; \
     printf '%s' "$APT_SOURCES_B64" | base64 -d > /etc/apt/sources.list; \

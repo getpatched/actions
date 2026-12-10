@@ -1,5 +1,7 @@
 import os
+import hashlib
 from pathlib import Path
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -18,8 +20,10 @@ class AptRetryTests(unittest.TestCase):
         self.calls = self.root / "apt-calls"
         self.lists = self.root / "apt-lists"
         self.lists.mkdir()
+        self.fallback = self.root / "fallback"
         (self.lists / "stale-index").write_text("old")
         self.write_executable("sleep", "#!/bin/sh\nexit 0\n")
+        self.write_executable("apt-helper", "#!/bin/sh\n[ \"$1\" = cat-file ] && [ \"$2\" = -C ] && [ \"$3\" = lz4 ] || exit 1\ncat \"$4\"\n")
 
     def write_executable(self, name, content):
         path = self.bin / name
@@ -35,6 +39,9 @@ class AptRetryTests(unittest.TestCase):
             "APT_BEHAVIOR": behavior,
             "GETPATCHED_APT_CAFILE": "/tmp/pinned-runner-ca.crt",
             "GETPATCHED_APT_LISTS_DIR": str(self.lists),
+            "GETPATCHED_APT_INDEX_FALLBACK_DIR": str(self.fallback),
+            "APT_INDEX_URL": "https://snapshot.ubuntu.com/ubuntu/20261025T000000Z/dists/focal/main/binary-amd64/Packages",
+            "APT_INDEX_TARGET_FILENAME": "snapshot.ubuntu.com_ubuntu_20261025T000000Z_dists_focal_main_binary-amd64_Packages.lz4",
         })
         return env
 
@@ -44,6 +51,12 @@ count=0
 if [ -f "$APT_CALLS_FILE" ]; then count=$(wc -l < "$APT_CALLS_FILE"); fi
 count=$((count + 1))
 printf '%s\\n' "$*" >> "$APT_CALLS_FILE"
+for argument in "$@"; do
+  if [ "$argument" = "indextargets" ]; then
+    printf '%s|%s/%s\\n' "$APT_INDEX_URL" "$GETPATCHED_APT_LISTS_DIR" "$APT_INDEX_TARGET_FILENAME"
+    exit 0
+  fi
+done
 case "$APT_BEHAVIOR" in
   transient-failure)
     if [ "$count" -lt 3 ]; then echo 'E: temporary transport error' >&2; exit 100; fi
@@ -58,6 +71,12 @@ case "$APT_BEHAVIOR" in
   always-partial-index)
     echo 'W: Failed to fetch pinned index' >&2
     exit 0
+    ;;
+  verified-index-fallback)
+    echo 'Err:1 https://snapshot.ubuntu.com/ubuntu/20261025T000000Z/dists/focal/main/binary-amd64/Packages focal/main amd64 Packages' >&2
+    echo 'E: Failed to fetch https://snapshot.ubuntu.com/ubuntu/20261025T000000Z/dists/focal/main/binary-amd64/Packages 503 Service Unavailable' >&2
+    echo 'E: Some index files failed to download. They have been ignored, or old ones used instead.' >&2
+    exit 100
     ;;
 esac
 exit 0
@@ -75,7 +94,7 @@ exit 0
 
     def test_package_fetch_retries_transient_failures_with_strict_options(self):
         result = self.run_helper("transient-failure", "getpatched_apt_retry install fixture")
-        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertEqual(self.call_count(), 3)
         calls = self.calls.read_text()
         self.assertIn("Acquire::Retries=3", calls)
@@ -101,6 +120,78 @@ exit 0
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual(self.call_count(), 3)
 
+    def test_index_update_uses_only_exact_preverified_snapshot_indexes(self):
+        url = "https://snapshot.ubuntu.com/ubuntu/20261025T000000Z/dists/focal/main/binary-amd64/Packages"
+        filename = "snapshot.ubuntu.com_ubuntu_20261025T000000Z_dists_focal_main_binary-amd64_Packages.lz4"
+        contents = b"Package: verified\nVersion: 1\n\n"
+        digest = hashlib.sha256(contents).hexdigest()
+        cache = self.fallback / "index-cache"
+        cache.mkdir(parents=True)
+        (cache / filename).write_bytes(contents)
+        (self.fallback / "verified-index-urls").write_text(url + "\n")
+        (self.fallback / "verified-index-mapping.tsv").write_text(f"{url}\t{filename}\t{digest}\n")
+
+        result = self.run_helper("verified-index-fallback", "getpatched_apt_update")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(self.call_count(), 2)
+        self.assertEqual((self.lists / filename).read_bytes(), contents)
+        self.assertFalse((self.lists / "stale-index").exists())
+        self.assertIn("verified against the pinned Ubuntu Snapshot InRelease", result.stdout)
+
+    def test_index_update_does_not_accept_a_snapshot_index_without_manifest_entry(self):
+        url = "https://snapshot.ubuntu.com/ubuntu/20261025T000000Z/dists/focal/main/binary-amd64/Packages"
+        filename = "snapshot.ubuntu.com_ubuntu_20261025T000000Z_dists_focal_main_binary-amd64_Packages.lz4"
+        contents = b"Package: verified\nVersion: 1\n\n"
+        digest = hashlib.sha256(contents).hexdigest()
+        cache = self.fallback / "index-cache"
+        cache.mkdir(parents=True)
+        (cache / filename).write_bytes(contents)
+        (self.fallback / "verified-index-urls").write_text("https://snapshot.ubuntu.com/other/index\n")
+        (self.fallback / "verified-index-mapping.tsv").write_text(f"{url}\t{filename}\t{digest}\n")
+
+        result = self.run_helper("verified-index-fallback", "getpatched_apt_update")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(self.call_count(), 3)
+        self.assertFalse((self.lists / filename).exists())
+
+    @unittest.skipUnless(shutil.which("apt-get"), "apt-get is unavailable")
+    def test_real_apt_indextargets_format_reports_uri_and_cache_filename(self):
+        source_list = self.root / "sources.list"
+        source_list.write_text(
+            "deb [arch=amd64] https://snapshot.ubuntu.com/ubuntu/20261025T000000Z/ focal main\n"
+        )
+        lists = self.root / "real-apt-lists"
+        result = subprocess.run([
+            "apt-get", "-o", f"Dir::Etc::sourcelist={source_list}",
+            "-o", "Dir::Etc::sourceparts=-", "-o", f"Dir::State::lists={lists}",
+            "-o", "APT::Architecture=amd64", "indextargets", "--no-release-info",
+            "--format=$(URI)|$(FILENAME)", "Created-By: Packages",
+        ], capture_output=True, text=True, check=False)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        targets = [line.split("|", 1) for line in result.stdout.splitlines() if "|" in line]
+        target = next((filename for uri, filename in targets
+                       if uri.startswith("https://snapshot.ubuntu.com/ubuntu/20261025T000000Z/")), None)
+        self.assertIsNotNone(target, result.stdout)
+        self.assertTrue(target.startswith(str(lists) + "/"), target)
+
+    def test_real_apt_helper_lz4_round_trip_when_available(self):
+        helper = shutil.which("apt-helper") or "/usr/lib/apt/apt-helper"
+        if not Path(helper).is_file():
+            self.skipTest("apt-helper is unavailable")
+        contents = b"Package: verified\nVersion: 1\n\n"
+        source = self.root / "Packages"
+        source.write_bytes(contents)
+        compressed = subprocess.run(
+            [helper, "cat-file", "-C", "lz4", str(source)],
+            capture_output=True, check=False,
+        )
+        self.assertEqual(compressed.returncode, 0, compressed.stderr.decode(errors="replace"))
+        cached = self.root / "Packages.lz4"
+        cached.write_bytes(compressed.stdout)
+        decoded = subprocess.run([helper, "cat-file", str(cached)], capture_output=True, check=False)
+        self.assertEqual(decoded.returncode, 0, decoded.stderr.decode(errors="replace"))
+        self.assertEqual(decoded.stdout, contents)
+
     def test_clean_install_uses_retry_helper_for_network_apt_operations(self):
         containerfile = (SCRIPTS / "install.Containerfile").read_text()
         build_containerfile = (SCRIPTS / "build.Containerfile").read_text()
@@ -108,12 +199,15 @@ exit 0
         self.assertIn("COPY apt-retry.sh /usr/local/bin/getpatched-apt-retry.sh", containerfile)
         self.assertIn('. /usr/local/bin/getpatched-apt-retry.sh', containerfile)
         self.assertIn("getpatched_apt_update;", containerfile)
+        self.assertIn("GETPATCHED_APT_INDEX_FALLBACK_DIR", containerfile)
         self.assertEqual(containerfile.count("getpatched_apt_retry "), 2)
         self.assertIn('shutil.copyfile(script_dir / "apt-retry.sh", selected / "apt-retry.sh")', build_ci)
         self.assertIn(". /descriptors/apt-retry.sh", build_containerfile)
         self.assertIn("getpatched_apt_update;", build_containerfile)
+        self.assertIn("GETPATCHED_APT_INDEX_FALLBACK_DIR", build_containerfile)
         self.assertEqual(build_containerfile.count("getpatched_apt_retry "), 3)
         self.assertIn('shutil.copyfile(script_dir / "apt-retry.sh", descriptors / "apt-retry.sh")', build_ci)
+        self.assertIn("shutil.copytree(build_index_cache", build_ci)
         self.assertIn("Acquire::AllowInsecureRepositories=false", containerfile)
 
 

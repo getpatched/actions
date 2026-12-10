@@ -14,6 +14,7 @@ RUN --mount=type=secret,id=runner-ca,target=/tmp/runner-ca,mode=0444,required=tr
     . /usr/local/bin/getpatched-apt-retry.sh; \
     export GETPATCHED_APT_CAFILE=/tmp/runner-ca; \
     export GETPATCHED_APT_LISTS_DIR=/var/lib/apt/lists; \
+    export GETPATCHED_APT_INDEX_FALLBACK_DIR=/tmp/getpatched-apt-fallback; \
     rm -f /etc/apt/sources.list.d/* /etc/apt/apt.conf.d/docker-clean; \
     printf '%s' "$APT_SOURCES_B64" | base64 -d > /etc/apt/sources.list; \
     getpatched_apt_update; \
