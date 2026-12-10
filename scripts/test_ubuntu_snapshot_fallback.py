@@ -64,6 +64,16 @@ class FallbackTests(unittest.TestCase):
         self.assertEqual(fallback.failed_snapshot_index_hints(output),
                          {SNAPSHOT_URL: ("focal", "main")})
 
+    def test_only_transient_failed_snapshot_binary_index_urls_are_selected(self):
+        index_url = "https://snapshot.ubuntu.com/ubuntu/20261025T000000Z/dists/focal/main/binary-amd64/Packages"
+        output = "\n".join((
+            f"E: Failed to fetch {index_url} 503 Service Unavailable",
+            "E: Failed to fetch https://example.invalid/dists/focal/main/binary-amd64/Packages 503 Service Unavailable",
+            f"Get:1 {index_url} 200 OK",
+            f"E: Failed to fetch {index_url} 404 Not Found",
+        ))
+        self.assertEqual(fallback.failed_snapshot_indexes(output), [index_url])
+
     def test_deb822_parser_keeps_folded_fields(self):
         records = list(fallback.iter_deb822("Package: fixture\nDescription: first\n second\n\n"))
         self.assertEqual(records, [{"Package": "fixture", "Description": "first\nsecond"}])
@@ -84,7 +94,7 @@ class FallbackTests(unittest.TestCase):
             return packages_gz
 
         with mock.patch.object(fallback, "_read_url", side_effect=read_url):
-            contents, digest, size, url, source = fallback._checked_packages_index(
+            contents, digest, size, url, source, _, _ = fallback._checked_packages_index(
                 "https://snapshot.ubuntu.com/ubuntu/20261025T000000Z",
                 "focal", "main", "amd64", release,
             )
@@ -111,7 +121,7 @@ class FallbackTests(unittest.TestCase):
                 return packages_gz
 
             with self.subTest(status=status), mock.patch.object(fallback, "_read_url", side_effect=read_url):
-                contents, _, _, url, source = fallback._checked_packages_index(
+                contents, _, _, url, source, _, _ = fallback._checked_packages_index(
                     "https://snapshot.ubuntu.com/ubuntu/20261025T000000Z",
                     "focal", "main", "amd64", release,
                 )
@@ -128,7 +138,7 @@ class FallbackTests(unittest.TestCase):
             raise AssertionError(f"unexpected fetch: {url}")
 
         with mock.patch.object(fallback, "_read_url", side_effect=read_url):
-            contents, digest, size, url, source = fallback._checked_packages_index(
+            contents, digest, size, url, source, _, _ = fallback._checked_packages_index(
                 "https://snapshot.ubuntu.com/ubuntu/20261025T000000Z",
                 "focal", "main", "amd64", RELEASE,
             )
@@ -159,7 +169,7 @@ class FallbackTests(unittest.TestCase):
             raise AssertionError(f"unexpected fetch: {url}")
 
         with mock.patch.object(fallback, "_read_url", side_effect=read_url):
-            contents, digest, _, url, source = fallback._checked_packages_index(
+            contents, digest, _, url, source, _, _ = fallback._checked_packages_index(
                 "https://snapshot.ubuntu.com/ubuntu/20261025T000000Z",
                 "focal", "main", "amd64", release,
             )
@@ -182,6 +192,39 @@ class FallbackTests(unittest.TestCase):
                     "https://snapshot.ubuntu.com/ubuntu/20261025T000000Z",
                     "focal", "main", "amd64", RELEASE,
                 )
+
+    def test_index_recovery_writes_signed_provenance_and_apt_cache_manifest(self):
+        failed_url = "https://snapshot.ubuntu.com/ubuntu/20261025T000000Z/dists/focal/main/binary-amd64/Packages"
+
+        def read_url(url, _limit):
+            if url.endswith("/dists/focal/InRelease"):
+                return INRELEASE
+            if url.startswith("https://snapshot.ubuntu.com/") and url.endswith("/main/binary-amd64/Packages.xz"):
+                raise fallback.HTTPError(url, 503, "Snapshot unavailable", None, None)
+            if url == fallback.INDEX_MIRROR_BASES[0] + "dists/focal/main/binary-amd64/Packages.xz":
+                return PACKAGES_XZ
+            raise AssertionError(f"unexpected fetch: {url}")
+
+        with tempfile.TemporaryDirectory() as temp, \
+                mock.patch.object(fallback, "_read_url", side_effect=read_url), \
+                mock.patch.object(fallback, "_verify_inrelease", return_value=(RELEASE, "790BC7277767219C42C86F933B4FE6ACC0B21F32")):
+            root = Path(temp)
+            fallback.recover_verified_snapshot_indexes(
+                [failed_url], PROFILE, root / "apt-fallback", root / "apt-fallback.json",
+                keyring=root / "fixture.gpg",
+            )
+            cache_name = "snapshot.ubuntu.com_ubuntu_20261025T000000Z_dists_focal_main_binary-amd64_Packages"
+            cache_path = root / "apt-fallback/index-cache" / cache_name
+            self.assertEqual(cache_path.read_bytes(), PACKAGE_RECORD.encode())
+            mapping = (root / "apt-fallback/verified-index-mapping.tsv").read_text().splitlines()
+            self.assertEqual(mapping, [
+                f"{failed_url}\t{cache_name}\t{hashlib.sha256(PACKAGE_RECORD.encode()).hexdigest()}"
+            ])
+            record = json.loads((root / "apt-fallback.json").read_text())["verifiedIndexes"][0]
+            self.assertTrue(record["verified"])
+            self.assertEqual(record["packagesIndexSource"], "canonical-mirror")
+            self.assertEqual(record["packagesIndexSha256"], hashlib.sha256(PACKAGES_XZ).hexdigest())
+            self.assertEqual(record["ubuntuArchiveSigner"], "790BC7277767219C42C86F933B4FE6ACC0B21F32")
 
     def test_recovery_verifies_signed_index_hash_and_package_bytes(self):
         def read_url(url, _limit):
@@ -331,6 +374,36 @@ class FallbackTests(unittest.TestCase):
             fallback.run_docker_build(["docker", "build"], PROFILE, Path(temp) / "cache", Path(temp) / "report.json")
         self.assertEqual(popen.call_count, 2)
         download.assert_called_once()
+
+    def test_docker_build_recovers_signed_index_failures_before_retry(self):
+        class FakeProcess:
+            def __init__(self, lines, code):
+                self.stdout = iter(lines)
+                self.code = code
+
+            def wait(self):
+                return self.code
+
+            def poll(self):
+                return self.code
+
+            def kill(self):
+                self.code = -9
+
+        index_url = "https://snapshot.ubuntu.com/ubuntu/20261025T000000Z/dists/focal/main/binary-amd64/Packages"
+        processes = [
+            FakeProcess([f"E: Failed to fetch {index_url} 503 Service Unavailable\n"], 1),
+            FakeProcess([], 0),
+        ]
+        with tempfile.TemporaryDirectory() as temp, \
+                mock.patch.object(fallback.subprocess, "Popen", side_effect=processes) as popen, \
+                mock.patch.object(fallback, "recover_verified_snapshot_indexes", return_value=[index_url]) as recover:
+            fallback.run_docker_build(
+                ["docker", "build"], PROFILE, Path(temp) / "cache", Path(temp) / "report.json"
+            )
+        self.assertEqual(popen.call_count, 2)
+        recover.assert_called_once()
+        self.assertEqual(recover.call_args.args[0], [index_url])
 
     def test_docker_build_does_not_retry_for_non_snapshot_failures(self):
         class FakeProcess:

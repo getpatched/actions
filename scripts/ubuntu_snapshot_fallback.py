@@ -33,6 +33,9 @@ MAX_INDEX_BYTES = 64 * 1024 * 1024
 MAX_PACKAGE_BYTES = 512 * 1024 * 1024
 MAX_TOTAL_BYTES = 2 * 1024 * 1024 * 1024
 FAILED_FETCH = re.compile(r"https://snapshot\.ubuntu\.com/[^\s'\"]+?\.deb")
+FAILED_INDEX_FETCH = re.compile(
+    r"https://snapshot\.ubuntu\.com/[^\s'\"]+/dists/[^\s'\"]+/Packages(?:\.(?:xz|gz))?"
+)
 APT_PACKAGE_ERROR = re.compile(
     r"Err:\d+\s+(https://snapshot\.ubuntu\.com/[^\s'\"]+?\.deb)\s+"
     r"(?P<suite>[a-z0-9][a-z0-9-]*)/(?P<component>[a-z0-9][a-z0-9-]*)\s+"
@@ -67,6 +70,21 @@ def failed_snapshot_index_hints(output):
         if match:
             hints[match.group(1).rstrip(".,);")] = (match.group("suite"), match.group("component"))
     return hints
+
+
+def failed_snapshot_indexes(output):
+    """Return only explicitly failed pinned Snapshot binary Packages indexes."""
+    urls = set()
+    for line in output.splitlines():
+        if "failed to fetch" not in line.lower() or not TRANSIENT_ERROR.search(line):
+            continue
+        for match in FAILED_INDEX_FETCH.findall(line):
+            parsed = urlsplit(match)
+            if (parsed.scheme == "https" and parsed.hostname == SNAPSHOT_HOST
+                    and not parsed.username and not parsed.password
+                    and not parsed.query and not parsed.fragment):
+                urls.add(match.rstrip(".,);"))
+    return sorted(urls)
 
 
 def iter_deb822(text):
@@ -198,7 +216,7 @@ def _checked_packages_index(snapshot_root, suite, component, architecture, relea
                 continue
             try:
                 contents = lzma.decompress(compressed) if suffix == ".xz" else gzip.decompress(compressed)
-                return contents.decode("utf-8", "strict"), digest, size, url, source
+                return contents.decode("utf-8", "strict"), digest, size, url, source, relative, compressed
             except (lzma.LZMAError, gzip.BadGzipFile, UnicodeDecodeError) as error:
                 raise RuntimeError("Ubuntu Packages index matching signed metadata could not be decoded") from error
     detail = ", ".join(unavailable)
@@ -282,7 +300,7 @@ def _find_signed_package(failed_url, profile, keyring=DEFAULT_KEYRING, index_hin
             release, signer = _verify_inrelease(inrelease, keyring)
             release_cache[suite] = (release, signer, hashlib.sha256(inrelease).hexdigest())
         release, signer, inrelease_digest = release_cache[suite]
-        packages, packages_digest, _, packages_url, packages_source = _checked_packages_index(
+        packages, packages_digest, _, packages_url, packages_source, _, _ = _checked_packages_index(
             snapshot_root, suite, component, architecture, release
         )
         for record in iter_deb822(packages):
@@ -370,9 +388,10 @@ def download_verified_fallbacks(urls, profile, destination, report_path,
     destination = Path(destination)
     destination.mkdir(parents=True, exist_ok=True)
     report_path = Path(report_path)
-    report = {"schemaVersion": 1, "verifiedPackages": []}
+    report = {"schemaVersion": 1, "verifiedPackages": [], "verifiedIndexes": []}
     if report_path.exists():
         report = json.loads(report_path.read_text())
+    report.setdefault("verifiedIndexes", [])
     known_records = {item["snapshotPackageUrl"]: item for item in report["verifiedPackages"]}
     verified = []
     total_bytes = sum(item["bytes"] for item in report["verifiedPackages"])
@@ -406,8 +425,120 @@ def download_verified_fallbacks(urls, profile, destination, report_path,
     return verified
 
 
+def _snapshot_index_coordinates(url, profile):
+    parsed = urlsplit(url)
+    if (parsed.scheme != "https" or parsed.hostname != SNAPSHOT_HOST
+            or parsed.query or parsed.fragment or parsed.username or parsed.password):
+        raise RuntimeError("Failed APT index URL is outside the configured pinned Ubuntu Snapshot source")
+    path = unquote(parsed.path)
+    for source in profile.get("aptSources", []):
+        source_uri = urlsplit(source.get("uri", ""))
+        if (source.get("type") not in ("deb", "both") or source_uri.hostname != SNAPSHOT_HOST
+                or source_uri.query or source_uri.fragment or source_uri.username or source_uri.password):
+            continue
+        base_path = unquote(source_uri.path)
+        if not base_path.endswith("/"):
+            base_path += "/"
+        if not path.startswith(base_path):
+            continue
+        relative = path[len(base_path):].split("/")
+        if (len(relative) != 5 or relative[0] != "dists" or relative[4] not in
+                {"Packages", "Packages.xz", "Packages.gz"}):
+            continue
+        suite, component = relative[1], relative[2]
+        architecture_match = re.fullmatch(r"binary-([a-z0-9][a-z0-9-]*)", relative[3])
+        if not architecture_match:
+            continue
+        architecture = architecture_match.group(1)
+        if (suite not in source.get("suites", []) or component not in source.get("components", [])
+                or architecture != profile.get("architecture")
+                or not re.fullmatch(r"[a-z0-9][a-z0-9-]*", suite)):
+            continue
+        timestamp = profile.get("archiveSnapshot")
+        if (not isinstance(timestamp, str) or not re.fullmatch(r"[0-9]{8}T[0-9]{6}Z", timestamp)
+                or f"/{timestamp}/" not in base_path):
+            raise RuntimeError("Ubuntu index fallback requires the target's validated immutable snapshot timestamp")
+        root = f"{source_uri.scheme}://{source_uri.netloc}{source_uri.path.rstrip('/')}"
+        return root, suite, component, architecture, source_uri
+    raise RuntimeError("Failed APT index URL is outside the configured Ubuntu Snapshot target")
+
+
+def recover_verified_snapshot_indexes(urls, profile, destination, report_path,
+                                      keyring=DEFAULT_KEYRING):
+    """Cache failed binary indexes only after checking their signed snapshot hashes."""
+    if profile.get("distribution") != "Ubuntu":
+        raise RuntimeError("Ubuntu Snapshot index fallback is restricted to Ubuntu targets")
+    destination = Path(destination)
+    cache_dir = destination / "index-cache"
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    report_path = Path(report_path)
+    report = {"schemaVersion": 1, "verifiedPackages": [], "verifiedIndexes": []}
+    if report_path.exists():
+        report = json.loads(report_path.read_text())
+    report.setdefault("verifiedPackages", [])
+    report.setdefault("verifiedIndexes", [])
+    known = {item["failedSnapshotIndexUrl"]: item for item in report["verifiedIndexes"]}
+    mappings = {}
+    for url in sorted(set(urls)):
+        if url in known:
+            record = known[url]
+            cached = cache_dir / record["packagesListCacheFilename"]
+            if cached.is_file() and hashlib.sha256(cached.read_bytes()).hexdigest() == record["packagesListCacheSha256"]:
+                mappings[url] = record["packagesListCacheFilename"]
+                continue
+        snapshot_root, suite, component, architecture, source_uri = _snapshot_index_coordinates(url, profile)
+        inrelease_url = f"{snapshot_root}/dists/{suite}/InRelease"
+        inrelease = _read_url(inrelease_url, MAX_INDEX_BYTES)
+        release, signer = _verify_inrelease(inrelease, keyring)
+        contents, digest, size, packages_url, source, relative, compressed = _checked_packages_index(
+            snapshot_root, suite, component, architecture, release
+        )
+        cache_name = (source_uri.netloc + "_" + unquote(source_uri.path).lstrip("/")
+                      + f"dists_{suite}_{component}_binary-{architecture}_Packages").replace("/", "_")
+        cache_path = cache_dir / cache_name
+        payload = contents.encode("utf-8")
+        cache_path.write_bytes(payload)
+        os.chmod(cache_path, 0o644)
+        record = {
+            "failedSnapshotIndexUrl": url,
+            "snapshotInRelease": inrelease_url,
+            "snapshotInReleaseSha256": hashlib.sha256(inrelease).hexdigest(),
+            "snapshotPackagesIndexUrl": f"{snapshot_root}/dists/{suite}/{relative}",
+            "packagesIndex": packages_url,
+            "packagesIndexSha256": digest,
+            "packagesIndexBytes": size,
+            "packagesIndexSource": source,
+            "ubuntuArchiveSigner": signer,
+            "packagesListCacheFilename": cache_name,
+            "packagesListCacheSha256": hashlib.sha256(payload).hexdigest(),
+            "packagesListCacheBytes": len(payload),
+            "verified": True,
+        }
+        if url in known:
+            report["verifiedIndexes"].remove(known[url])
+        report["verifiedIndexes"].append(record)
+        known[url] = record
+        mappings[url] = cache_name
+        report_path.parent.mkdir(parents=True, exist_ok=True)
+        report_path.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
+    urls_path = destination / "verified-index-urls"
+    urls_path.write_text("".join(f"{url}\n" for url in sorted(mappings)))
+    map_path = destination / "verified-index-mapping.tsv"
+    cache_digests = {
+        item["failedSnapshotIndexUrl"]: item["packagesListCacheSha256"]
+        for item in report["verifiedIndexes"]
+        if item["failedSnapshotIndexUrl"] in mappings
+    }
+    map_path.write_text("".join(
+        f"{url}\t{name}\t{cache_digests[url]}\n" for url, name in sorted(mappings.items())
+    ))
+    os.chmod(urls_path, 0o644)
+    os.chmod(map_path, 0o644)
+    return sorted(mappings)
+
+
 def run_docker_build(command, profile, fallback_dir, report_path):
-    """Stream a Docker build and retry only after verifying failed Ubuntu .deb objects."""
+    """Retry Docker builds only after verifying failed Ubuntu indexes and .deb objects."""
     fallback_dir = Path(fallback_dir)
     fallback_dir.mkdir(parents=True, exist_ok=True)
     placeholder = fallback_dir / ".keep"
@@ -429,11 +560,15 @@ def run_docker_build(command, profile, fallback_dir, report_path):
             return
         output_text = "".join(output)
         urls = failed_snapshot_fetches(output_text)
-        if not urls or profile.get("distribution") != "Ubuntu":
+        index_urls = failed_snapshot_indexes(output_text)
+        if (not urls and not index_urls) or profile.get("distribution") != "Ubuntu":
             raise RuntimeError("Docker build failed without a recoverable Ubuntu Snapshot package fetch")
-        download_verified_fallbacks(
-            urls, profile, fallback_dir, report_path,
-            index_hints=failed_snapshot_index_hints(output_text),
-        )
+        if index_urls:
+            recover_verified_snapshot_indexes(index_urls, profile, fallback_dir, report_path)
+        if urls:
+            download_verified_fallbacks(
+                urls, profile, fallback_dir, report_path,
+                index_hints=failed_snapshot_index_hints(output_text),
+            )
         if attempt == 2:
             raise RuntimeError("Docker build still failed after bounded Ubuntu Snapshot recovery")

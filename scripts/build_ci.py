@@ -197,6 +197,13 @@ def main():
             install_fallback = selected / "apt-fallback"
             install_fallback.mkdir()
             (install_fallback / ".keep").touch()
+            build_index_cache = build_fallback / "index-cache"
+            if build_index_cache.is_dir():
+                shutil.copytree(build_index_cache, install_fallback / "index-cache", dirs_exist_ok=True)
+                for filename in ("verified-index-urls", "verified-index-mapping.tsv"):
+                    source = build_fallback / filename
+                    if source.is_file():
+                        shutil.copyfile(source, install_fallback / filename)
             for binary in binaries:
                 version = policy["version"].split(":")[-1]
                 for arch in (profile["architecture"], "all"):
