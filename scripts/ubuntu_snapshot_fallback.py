@@ -20,6 +20,10 @@ ARCHIVE_BASES = (
     "https://archive.ubuntu.com/ubuntu/",
     "https://security.ubuntu.com/ubuntu/",
 )
+INDEX_MIRROR_BASES = (
+    "https://archive.ubuntu.com/ubuntu/",
+    "https://security.ubuntu.com/ubuntu/",
+)
 UBUNTU_ARCHIVE_FINGERPRINTS = {
     "790BC7277767219C42C86F933B4FE6ACC0B21F32",
     "F6ECB3762474EDA9D21B7022871920D1991BC93C",
@@ -172,27 +176,31 @@ def _checked_packages_index(snapshot_root, suite, component, architecture, relea
         expected = _release_sha256(release, relative)
         if expected is None:
             continue
-        url = f"{snapshot_root}/dists/{suite}/{relative}"
-        try:
-            compressed = _read_url(url, MAX_INDEX_BYTES)
-        except HTTPError as error:
-            if error.code in {404, 408, 429} or error.code >= 500:
-                error.close()
-                unavailable.append(f"{relative}:HTTP {error.code}")
-                continue
-            error.close()
-            raise RuntimeError("Ubuntu Snapshot package index could not be retrieved") from error
-        except (URLError, TimeoutError, OSError) as error:
-            unavailable.append(f"{relative}:unavailable")
-            continue
         digest, size = expected
-        if len(compressed) != size or hashlib.sha256(compressed).hexdigest() != digest:
-            raise RuntimeError("Ubuntu Snapshot Packages index does not match signed Release metadata")
-        try:
-            contents = lzma.decompress(compressed) if suffix == ".xz" else gzip.decompress(compressed)
-            return contents.decode("utf-8", "strict"), digest, size, url
-        except (lzma.LZMAError, gzip.BadGzipFile, UnicodeDecodeError) as error:
-            raise RuntimeError("Ubuntu Snapshot Packages index could not be decoded") from error
+        relative_url = f"dists/{suite}/{relative}"
+        sources = [(f"{snapshot_root}/{relative_url}", "snapshot")]
+        sources.extend((base + relative_url, "canonical-mirror") for base in INDEX_MIRROR_BASES)
+        for url, source in sources:
+            try:
+                compressed = _read_url(url, MAX_INDEX_BYTES)
+            except HTTPError as error:
+                if error.code in {404, 408, 429} or error.code >= 500:
+                    error.close()
+                    unavailable.append(f"{relative}@{urlsplit(url).hostname}:HTTP {error.code}")
+                    continue
+                error.close()
+                raise RuntimeError("Ubuntu package index could not be retrieved") from error
+            except (URLError, TimeoutError, OSError):
+                unavailable.append(f"{relative}@{urlsplit(url).hostname}:unavailable")
+                continue
+            if len(compressed) != size or hashlib.sha256(compressed).hexdigest() != digest:
+                unavailable.append(f"{relative}@{urlsplit(url).hostname}:signed-hash-mismatch")
+                continue
+            try:
+                contents = lzma.decompress(compressed) if suffix == ".xz" else gzip.decompress(compressed)
+                return contents.decode("utf-8", "strict"), digest, size, url, source
+            except (lzma.LZMAError, gzip.BadGzipFile, UnicodeDecodeError) as error:
+                raise RuntimeError("Ubuntu Packages index matching signed metadata could not be decoded") from error
     detail = ", ".join(unavailable)
     raise RuntimeError(
         f"Signed Ubuntu Release has no retrievable {component}/{architecture} Packages index"
@@ -274,7 +282,7 @@ def _find_signed_package(failed_url, profile, keyring=DEFAULT_KEYRING, index_hin
             release, signer = _verify_inrelease(inrelease, keyring)
             release_cache[suite] = (release, signer, hashlib.sha256(inrelease).hexdigest())
         release, signer, inrelease_digest = release_cache[suite]
-        packages, packages_digest, _, packages_url = _checked_packages_index(
+        packages, packages_digest, _, packages_url, packages_source = _checked_packages_index(
             snapshot_root, suite, component, architecture, release
         )
         for record in iter_deb822(packages):
@@ -296,6 +304,11 @@ def _find_signed_package(failed_url, profile, keyring=DEFAULT_KEYRING, index_hin
                     "snapshotInReleaseSha256": inrelease_digest,
                     "packagesIndex": packages_url,
                     "packagesIndexSha256": packages_digest,
+                    "snapshotPackagesIndexUrl": (
+                        f"{snapshot_root}/dists/{suite}/{component}/binary-{architecture}/Packages"
+                        + packages_url.rsplit("Packages", 1)[1]
+                    ),
+                    "packagesIndexSource": packages_source,
                     "ubuntuArchiveSigner": signer,
                 })
     if not matches:

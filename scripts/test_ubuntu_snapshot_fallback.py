@@ -84,7 +84,7 @@ class FallbackTests(unittest.TestCase):
             return packages_gz
 
         with mock.patch.object(fallback, "_read_url", side_effect=read_url):
-            contents, digest, size, url = fallback._checked_packages_index(
+            contents, digest, size, url, source = fallback._checked_packages_index(
                 "https://snapshot.ubuntu.com/ubuntu/20261025T000000Z",
                 "focal", "main", "amd64", release,
             )
@@ -92,6 +92,7 @@ class FallbackTests(unittest.TestCase):
         self.assertEqual(digest, hashlib.sha256(packages_gz).hexdigest())
         self.assertEqual(size, len(packages_gz))
         self.assertTrue(url.endswith("Packages.gz"))
+        self.assertEqual(source, "snapshot")
 
     def test_signed_gzip_index_retries_after_transient_xz_http_status(self):
         packages_gz = gzip.compress(PACKAGE_RECORD.encode())
@@ -110,12 +111,77 @@ class FallbackTests(unittest.TestCase):
                 return packages_gz
 
             with self.subTest(status=status), mock.patch.object(fallback, "_read_url", side_effect=read_url):
-                contents, _, _, url = fallback._checked_packages_index(
+                contents, _, _, url, source = fallback._checked_packages_index(
                     "https://snapshot.ubuntu.com/ubuntu/20261025T000000Z",
                     "focal", "main", "amd64", release,
                 )
             self.assertIn("Package: libxfixes3", contents)
             self.assertTrue(url.endswith("Packages.gz"))
+            self.assertEqual(source, "snapshot")
+
+    def test_hash_matching_canonical_mirror_index_recovers_snapshot_502(self):
+        def read_url(url, _limit):
+            if url.startswith("https://snapshot.ubuntu.com/"):
+                raise fallback.HTTPError(url, 502, "upstream unavailable", None, None)
+            if url == fallback.INDEX_MIRROR_BASES[0] + "dists/focal/main/binary-amd64/Packages.xz":
+                return PACKAGES_XZ
+            raise AssertionError(f"unexpected fetch: {url}")
+
+        with mock.patch.object(fallback, "_read_url", side_effect=read_url):
+            contents, digest, size, url, source = fallback._checked_packages_index(
+                "https://snapshot.ubuntu.com/ubuntu/20261025T000000Z",
+                "focal", "main", "amd64", RELEASE,
+            )
+        self.assertIn("Package: libxfixes3", contents)
+        self.assertEqual(digest, hashlib.sha256(PACKAGES_XZ).hexdigest())
+        self.assertEqual(size, len(PACKAGES_XZ))
+        self.assertEqual(url, fallback.INDEX_MIRROR_BASES[0] + "dists/focal/main/binary-amd64/Packages.xz")
+        self.assertEqual(source, "canonical-mirror")
+
+    def test_mirror_index_hash_mismatch_is_rejected_and_other_signed_variant_can_match(self):
+        packages_gz = gzip.compress(PACKAGE_RECORD.encode())
+        release = (
+            "SHA256:\n"
+            f" {hashlib.sha256(PACKAGES_XZ).hexdigest()} {len(PACKAGES_XZ)} main/binary-amd64/Packages.xz\n"
+            f" {hashlib.sha256(packages_gz).hexdigest()} {len(packages_gz)} main/binary-amd64/Packages.gz\n"
+            "SHA1:\n"
+        )
+
+        def read_url(url, _limit):
+            if url.endswith("Packages.xz"):
+                if url.startswith("https://snapshot.ubuntu.com/"):
+                    raise TimeoutError("snapshot unavailable")
+                return PACKAGES_XZ + b"tampered"
+            if url.endswith("Packages.gz"):
+                if url.startswith("https://snapshot.ubuntu.com/"):
+                    raise TimeoutError("snapshot unavailable")
+                return packages_gz
+            raise AssertionError(f"unexpected fetch: {url}")
+
+        with mock.patch.object(fallback, "_read_url", side_effect=read_url):
+            contents, digest, _, url, source = fallback._checked_packages_index(
+                "https://snapshot.ubuntu.com/ubuntu/20261025T000000Z",
+                "focal", "main", "amd64", release,
+            )
+        self.assertIn("Package: libxfixes3", contents)
+        self.assertEqual(digest, hashlib.sha256(packages_gz).hexdigest())
+        self.assertTrue(url.endswith("Packages.gz"))
+        self.assertEqual(source, "canonical-mirror")
+
+    def test_no_matching_signed_index_fails_closed(self):
+        def read_url(url, _limit):
+            if url.endswith("Packages.xz"):
+                if url.startswith("https://snapshot.ubuntu.com/"):
+                    raise TimeoutError("snapshot unavailable")
+                return PACKAGES_XZ + b"different bytes"
+            raise AssertionError(f"unexpected fetch: {url}")
+
+        with mock.patch.object(fallback, "_read_url", side_effect=read_url):
+            with self.assertRaisesRegex(RuntimeError, "no retrievable.*Packages index"):
+                fallback._checked_packages_index(
+                    "https://snapshot.ubuntu.com/ubuntu/20261025T000000Z",
+                    "focal", "main", "amd64", RELEASE,
+                )
 
     def test_recovery_verifies_signed_index_hash_and_package_bytes(self):
         def read_url(url, _limit):
@@ -228,6 +294,8 @@ class FallbackTests(unittest.TestCase):
                     "snapshotInReleaseSha256": "1" * 64,
                     "packagesIndex": "https://snapshot.ubuntu.com/ubuntu/20261025T000000Z/dists/focal/main/binary-amd64/Packages.xz",
                     "packagesIndexSha256": "2" * 64,
+                    "snapshotPackagesIndexUrl": "https://snapshot.ubuntu.com/ubuntu/20261025T000000Z/dists/focal/main/binary-amd64/Packages.xz",
+                    "packagesIndexSource": "snapshot",
                     "ubuntuArchiveSigner": "790BC7277767219C42C86F933B4FE6ACC0B21F32",
                 }) as find_package:
             root = Path(temp)
