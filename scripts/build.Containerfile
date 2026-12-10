@@ -4,6 +4,7 @@ FROM ${BASE_IMAGE}
 ARG TEST_DEPENDENCIES
 ARG APT_SOURCES_B64
 ENV DEBIAN_FRONTEND=noninteractive
+COPY apt-fallback/ /tmp/getpatched-apt-fallback/
 RUN --mount=type=bind,target=/descriptors --mount=type=secret,id=runner-ca,target=/tmp/getpatched-runner-ca.crt,required=true \
     set -eu; \
     mkdir -p /etc/ssl/certs; \
@@ -16,6 +17,10 @@ RUN --mount=type=bind,target=/descriptors --mount=type=secret,id=runner-ca,targe
     test -n "$APT_SOURCES_B64"; \
     rm -f /etc/apt/sources.list.d/*; \
     printf '%s' "$APT_SOURCES_B64" | base64 -d > /etc/apt/sources.list; \
+    for archive in /tmp/getpatched-apt-fallback/*.deb; do \
+      [ -f "$archive" ] || continue; \
+      cp "$archive" /var/cache/apt/archives/; \
+    done; \
     getpatched_apt_update; \
     getpatched_apt_retry -y dist-upgrade; \
     getpatched_apt_retry install -y --no-install-recommends build-essential fakeroot dpkg-dev apt-utils gnupg python3 valgrind pkg-config $TEST_DEPENDENCIES; \
