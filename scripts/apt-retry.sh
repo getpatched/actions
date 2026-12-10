@@ -54,7 +54,7 @@ getpatched_apt_restore_verified_indexes() {
         }
     done < "$failed_urls"
     if ! getpatched_apt_get -o "Dir::State::lists=$lists_dir" indextargets \
-        --no-release-info --format='$(URI)\t$(FILENAME)' 'Created-By: Packages' > "$targets_file"; then
+        --no-release-info --format='$(URI)|$(FILENAME)' 'Created-By: Packages' > "$targets_file"; then
         rm -f "$failed_urls" "$targets_file"
         return 1
     fi
@@ -71,7 +71,7 @@ getpatched_apt_restore_verified_indexes() {
         [ -f "$cache_file" ] || { rm -f "$failed_urls" "$targets_file"; return 1; }
         actual_sha256=$(sha256sum "$cache_file" | awk '{print $1}')
         [ "$actual_sha256" = "$expected_sha256" ] || { rm -f "$failed_urls" "$targets_file"; return 1; }
-        target_file=$(awk -F '\t' -v url="$url" '$1 == url { print $2; exit }' "$targets_file")
+        target_file=$(awk -F '|' -v url="$url" '$1 == url { print $2; exit }' "$targets_file")
         case "$target_file" in
             "$lists_dir"/*) ;;
             *) rm -f "$failed_urls" "$targets_file"; return 1 ;;

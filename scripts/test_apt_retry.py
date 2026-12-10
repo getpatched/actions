@@ -1,6 +1,7 @@
 import os
 import hashlib
 from pathlib import Path
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -52,7 +53,7 @@ count=$((count + 1))
 printf '%s\\n' "$*" >> "$APT_CALLS_FILE"
 for argument in "$@"; do
   if [ "$argument" = "indextargets" ]; then
-    printf '%s\\t%s/%s\\n' "$APT_INDEX_URL" "$GETPATCHED_APT_LISTS_DIR" "$APT_INDEX_TARGET_FILENAME"
+    printf '%s|%s/%s\\n' "$APT_INDEX_URL" "$GETPATCHED_APT_LISTS_DIR" "$APT_INDEX_TARGET_FILENAME"
     exit 0
   fi
 done
@@ -152,6 +153,44 @@ exit 0
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual(self.call_count(), 3)
         self.assertFalse((self.lists / filename).exists())
+
+    @unittest.skipUnless(shutil.which("apt-get"), "apt-get is unavailable")
+    def test_real_apt_indextargets_format_reports_uri_and_cache_filename(self):
+        source_list = self.root / "sources.list"
+        source_list.write_text(
+            "deb [arch=amd64] https://snapshot.ubuntu.com/ubuntu/20261025T000000Z/ focal main\n"
+        )
+        lists = self.root / "real-apt-lists"
+        result = subprocess.run([
+            "apt-get", "-o", f"Dir::Etc::sourcelist={source_list}",
+            "-o", "Dir::Etc::sourceparts=-", "-o", f"Dir::State::lists={lists}",
+            "-o", "APT::Architecture=amd64", "indextargets", "--no-release-info",
+            "--format=$(URI)|$(FILENAME)", "Created-By: Packages",
+        ], capture_output=True, text=True, check=False)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        targets = [line.split("|", 1) for line in result.stdout.splitlines() if "|" in line]
+        target = next((filename for uri, filename in targets
+                       if uri.startswith("https://snapshot.ubuntu.com/ubuntu/20261025T000000Z/")), None)
+        self.assertIsNotNone(target, result.stdout)
+        self.assertTrue(target.startswith(str(lists) + "/"), target)
+
+    def test_real_apt_helper_lz4_round_trip_when_available(self):
+        helper = shutil.which("apt-helper") or "/usr/lib/apt/apt-helper"
+        if not Path(helper).is_file():
+            self.skipTest("apt-helper is unavailable")
+        contents = b"Package: verified\nVersion: 1\n\n"
+        source = self.root / "Packages"
+        source.write_bytes(contents)
+        compressed = subprocess.run(
+            [helper, "cat-file", "-C", "lz4", str(source)],
+            capture_output=True, check=False,
+        )
+        self.assertEqual(compressed.returncode, 0, compressed.stderr.decode(errors="replace"))
+        cached = self.root / "Packages.lz4"
+        cached.write_bytes(compressed.stdout)
+        decoded = subprocess.run([helper, "cat-file", str(cached)], capture_output=True, check=False)
+        self.assertEqual(decoded.returncode, 0, decoded.stderr.decode(errors="replace"))
+        self.assertEqual(decoded.stdout, contents)
 
     def test_clean_install_uses_retry_helper_for_network_apt_operations(self):
         containerfile = (SCRIPTS / "install.Containerfile").read_text()
