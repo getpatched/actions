@@ -10,6 +10,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+import time
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote, unquote, urlsplit
 from urllib.request import Request, urlopen
@@ -32,6 +33,7 @@ DEFAULT_KEYRING = Path("/usr/share/keyrings/ubuntu-archive-keyring.gpg")
 MAX_INDEX_BYTES = 64 * 1024 * 1024
 MAX_PACKAGE_BYTES = 512 * 1024 * 1024
 MAX_TOTAL_BYTES = 2 * 1024 * 1024 * 1024
+TRANSIENT_HTTP_STATUS = {408, 425, 429, 500, 502, 503, 504}
 FAILED_FETCH = re.compile(r"https://snapshot\.ubuntu\.com/[^\s'\"]+?\.deb")
 FAILED_INDEX_FETCH = re.compile(
     r"https://snapshot\.ubuntu\.com/[^\s'\"]+/dists/[^\s'\"]+/Packages(?:\.(?:xz|gz))?"
@@ -122,6 +124,29 @@ def _read_url(url, limit):
         return data
 
 
+def _read_url_retry(url, limit, attempts=3):
+    """Retry transient transport and gateway failures without changing the URL."""
+    last_error = None
+    for attempt in range(attempts):
+        try:
+            return _read_url(url, limit)
+        except HTTPError as error:
+            if error.code not in TRANSIENT_HTTP_STATUS:
+                error.close()
+                raise
+            error.close()
+            last_error = error
+        except URLError as error:
+            if not isinstance(error.reason, OSError):
+                raise
+            last_error = error
+        except (TimeoutError, ConnectionError, OSError) as error:
+            last_error = error
+        if attempt + 1 < attempts:
+            time.sleep(0.25 * (attempt + 1))
+    raise last_error
+
+
 def _extract_cleartext(inrelease):
     """Extract cleartext from a clearsigned InRelease after gpgv has validated it."""
     text = inrelease.decode("utf-8", "strict").replace("\r\n", "\n")
@@ -200,7 +225,7 @@ def _checked_packages_index(snapshot_root, suite, component, architecture, relea
         sources.extend((base + relative_url, "canonical-mirror") for base in INDEX_MIRROR_BASES)
         for url, source in sources:
             try:
-                compressed = _read_url(url, MAX_INDEX_BYTES)
+                compressed = _read_url_retry(url, MAX_INDEX_BYTES)
             except HTTPError as error:
                 if error.code in {404, 408, 429} or error.code >= 500:
                     error.close()
@@ -296,7 +321,7 @@ def _find_signed_package(failed_url, profile, keyring=DEFAULT_KEYRING, index_hin
     for suite in suites:
         if suite not in release_cache:
             inrelease_url = f"{snapshot_root}/dists/{suite}/InRelease"
-            inrelease = _read_url(inrelease_url, MAX_INDEX_BYTES)
+            inrelease = _read_url_retry(inrelease_url, MAX_INDEX_BYTES)
             release, signer = _verify_inrelease(inrelease, keyring)
             release_cache[suite] = (release, signer, hashlib.sha256(inrelease).hexdigest())
         release, signer, inrelease_digest = release_cache[suite]
