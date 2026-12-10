@@ -6,14 +6,18 @@ ARG SMOKE_DEPENDENCIES
 ARG CANDIDATE_REQUESTS
 ARG BASELINE_REQUESTS
 ENV DEBIAN_FRONTEND=noninteractive
+COPY apt-retry.sh /usr/local/bin/getpatched-apt-retry.sh
 RUN --mount=type=secret,id=runner-ca,target=/tmp/runner-ca,mode=0444,required=true \
     --mount=type=bind,source=.,target=/candidate,readonly \
     set -eu; \
+    . /usr/local/bin/getpatched-apt-retry.sh; \
+    export GETPATCHED_APT_CAFILE=/tmp/runner-ca; \
+    export GETPATCHED_APT_LISTS_DIR=/var/lib/apt/lists; \
     rm -f /etc/apt/sources.list.d/* /etc/apt/apt.conf.d/docker-clean; \
     printf '%s' "$APT_SOURCES_B64" | base64 -d > /etc/apt/sources.list; \
-    apt-get -o Acquire::https::CAInfo=/tmp/runner-ca update; \
+    getpatched_apt_update; \
     if [ -n "$BASELINE_REQUESTS" ]; then \
-      apt-get -o Acquire::https::CAInfo=/tmp/runner-ca --download-only -y \
+      getpatched_apt_retry --download-only -y \
         install --no-install-recommends $BASELINE_REQUESTS $SMOKE_DEPENDENCIES; \
     fi; \
     printf '%s\n' 'deb [signed-by=/candidate/archive-keyring.gpg] file:/candidate ./' \
@@ -21,6 +25,6 @@ RUN --mount=type=secret,id=runner-ca,target=/tmp/runner-ca,mode=0444,required=tr
     apt-get -o Dir::Etc::sourcelist=sources.list.d/getpatched-test.list \
       -o Dir::Etc::sourceparts=- -o APT::Get::List-Cleanup=false \
       -o Acquire::AllowInsecureRepositories=false update; \
-    apt-get -o Acquire::https::CAInfo=/tmp/runner-ca --download-only -y \
+    getpatched_apt_retry --download-only -y \
       install --no-install-recommends $CANDIDATE_REQUESTS $SMOKE_DEPENDENCIES; \
     rm -f /etc/apt/sources.list.d/getpatched-test.list /var/lib/apt/lists/_candidate_*

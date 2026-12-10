@@ -210,6 +210,7 @@ def main():
             baseline_requests = ([f"{binary}={version}" for binary, version
                                   in policy["baselineBinaryVersions"].items()] if args.paired_scan else [])
             stage(reports, "clean install dependency preparation")
+            shutil.copyfile(script_dir / "apt-retry.sh", selected / "apt-retry.sh")
             shutil.copyfile(script_dir / "install.Containerfile", temp / "Dockerfile")
             run("docker", "build", "--platform", platform_arg, "-t", install, *ca_args,
                 "--build-arg", f"BASE_IMAGE={profile['baseImage']}",
