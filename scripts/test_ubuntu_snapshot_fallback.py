@@ -1,0 +1,290 @@
+import gzip
+import hashlib
+import json
+import lzma
+from pathlib import Path
+import tempfile
+import unittest
+from types import SimpleNamespace
+from unittest import mock
+
+import ubuntu_snapshot_fallback as fallback
+
+
+SNAPSHOT_URL = (
+    "https://snapshot.ubuntu.com/ubuntu/20261025T000000Z/"
+    "pool/main/libx/libxfixes/libxfixes3_5.0.3-2_amd64.deb"
+)
+PACKAGE = b"fixture Ubuntu package bytes"
+PACKAGE_RECORD = (
+    "Package: libxfixes3\n"
+    "Version: 1:5.0.3-2\n"
+    "Architecture: amd64\n"
+    "Filename: pool/main/libx/libxfixes/libxfixes3_5.0.3-2_amd64.deb\n"
+    f"Size: {len(PACKAGE)}\n"
+    f"SHA256: {hashlib.sha256(PACKAGE).hexdigest()}\n"
+)
+PACKAGES_XZ = lzma.compress(PACKAGE_RECORD.encode())
+RELEASE = (
+    "Origin: Ubuntu\n"
+    "SHA256:\n"
+    f" {hashlib.sha256(PACKAGES_XZ).hexdigest()} {len(PACKAGES_XZ)} "
+    "main/binary-amd64/Packages.xz\n"
+    "SHA1:\n"
+)
+INRELEASE = b"fixture clearsigned Release"
+PROFILE = {
+    "distribution": "Ubuntu",
+    "architecture": "amd64",
+    "archiveSnapshot": "20261025T000000Z",
+    "aptSources": [{
+        "type": "both",
+        "uri": "https://snapshot.ubuntu.com/ubuntu/20261025T000000Z/",
+        "suites": ["focal"],
+        "components": ["main"],
+    }],
+}
+
+
+class FallbackTests(unittest.TestCase):
+    def test_only_transient_failed_snapshot_package_urls_are_selected(self):
+        output = "\n".join((
+            f"E: Failed to fetch {SNAPSHOT_URL} 503 Service Unavailable",
+            "E: Failed to fetch https://example.invalid/pool/main/pkg.deb 503 Service Unavailable",
+            f"Get:1 {SNAPSHOT_URL} 200 OK",
+            f"E: Failed to fetch {SNAPSHOT_URL} 404 Not Found",
+        ))
+        self.assertEqual(fallback.failed_snapshot_fetches(output), [SNAPSHOT_URL])
+
+    def test_failed_package_log_selects_only_apt_resolved_suite_and_component(self):
+        output = "\n".join((
+            f"#10 12.0 Err:2 {SNAPSHOT_URL} focal/main amd64 libxfixes3 amd64 1:5.0.3-2",
+            f"#10 12.1 E: Failed to fetch {SNAPSHOT_URL} 503 Service Unavailable",
+        ))
+        self.assertEqual(fallback.failed_snapshot_index_hints(output),
+                         {SNAPSHOT_URL: ("focal", "main")})
+
+    def test_deb822_parser_keeps_folded_fields(self):
+        records = list(fallback.iter_deb822("Package: fixture\nDescription: first\n second\n\n"))
+        self.assertEqual(records, [{"Package": "fixture", "Description": "first\nsecond"}])
+
+    def test_signed_gzip_index_can_replace_unavailable_xz_variant(self):
+        packages_gz = gzip.compress(PACKAGE_RECORD.encode())
+        release = (
+            "SHA256:\n"
+            f" {hashlib.sha256(PACKAGES_XZ).hexdigest()} {len(PACKAGES_XZ)} main/binary-amd64/Packages.xz\n"
+            f" {hashlib.sha256(packages_gz).hexdigest()} {len(packages_gz)} main/binary-amd64/Packages.gz\n"
+            "SHA1:\n"
+        )
+
+        def read_url(url, _limit):
+            if url.endswith("Packages.xz"):
+                raise TimeoutError("Snapshot index transport timed out")
+            self.assertTrue(url.endswith("Packages.gz"))
+            return packages_gz
+
+        with mock.patch.object(fallback, "_read_url", side_effect=read_url):
+            contents, digest, size, url = fallback._checked_packages_index(
+                "https://snapshot.ubuntu.com/ubuntu/20261025T000000Z",
+                "focal", "main", "amd64", release,
+            )
+        self.assertIn("Package: libxfixes3", contents)
+        self.assertEqual(digest, hashlib.sha256(packages_gz).hexdigest())
+        self.assertEqual(size, len(packages_gz))
+        self.assertTrue(url.endswith("Packages.gz"))
+
+    def test_signed_gzip_index_retries_after_transient_xz_http_status(self):
+        packages_gz = gzip.compress(PACKAGE_RECORD.encode())
+        release = (
+            "SHA256:\n"
+            f" {hashlib.sha256(PACKAGES_XZ).hexdigest()} {len(PACKAGES_XZ)} main/binary-amd64/Packages.xz\n"
+            f" {hashlib.sha256(packages_gz).hexdigest()} {len(packages_gz)} main/binary-amd64/Packages.gz\n"
+            "SHA1:\n"
+        )
+
+        for status in (408, 429):
+            def read_url(url, _limit):
+                if url.endswith("Packages.xz"):
+                    raise fallback.HTTPError(url, status, "transient", None, None)
+                self.assertTrue(url.endswith("Packages.gz"))
+                return packages_gz
+
+            with self.subTest(status=status), mock.patch.object(fallback, "_read_url", side_effect=read_url):
+                contents, _, _, url = fallback._checked_packages_index(
+                    "https://snapshot.ubuntu.com/ubuntu/20261025T000000Z",
+                    "focal", "main", "amd64", release,
+                )
+            self.assertIn("Package: libxfixes3", contents)
+            self.assertTrue(url.endswith("Packages.gz"))
+
+    def test_recovery_verifies_signed_index_hash_and_package_bytes(self):
+        def read_url(url, _limit):
+            if url.endswith("/dists/focal/InRelease"):
+                return INRELEASE
+            if url.endswith("/main/binary-amd64/Packages.xz"):
+                return PACKAGES_XZ
+            if url == fallback.ARCHIVE_BASES[0] + "pool/main/libx/libxfixes/libxfixes3_5.0.3-2_amd64.deb":
+                return PACKAGE
+            raise AssertionError(f"unexpected fetch: {url}")
+
+        with tempfile.TemporaryDirectory() as temp, \
+                mock.patch.object(fallback, "_read_url", side_effect=read_url), \
+                mock.patch.object(fallback, "_verify_inrelease", return_value=(RELEASE, "790BC7277767219C42C86F933B4FE6ACC0B21F32")):
+            root = Path(temp)
+            destination = root / "apt-fallback"
+            report_path = root / "apt-fallback.json"
+            verified = fallback.download_verified_fallbacks(
+                [SNAPSHOT_URL], PROFILE, destination, report_path, keyring=root / "fixture.gpg",
+                index_hints={SNAPSHOT_URL: ("focal", "main")},
+            )
+            self.assertEqual(verified, [SNAPSHOT_URL])
+            package_path = destination / "libxfixes3_5.0.3-2_amd64.deb"
+            self.assertEqual(package_path.read_bytes(), PACKAGE)
+            report = json.loads(report_path.read_text())
+            self.assertTrue(report["verifiedPackages"][0]["verified"])
+            self.assertEqual(report["verifiedPackages"][0]["sha256"], hashlib.sha256(PACKAGE).hexdigest())
+            self.assertEqual(report["verifiedPackages"][0]["ubuntuArchiveSigner"],
+                             "790BC7277767219C42C86F933B4FE6ACC0B21F32")
+
+    def test_recovery_fails_closed_on_package_digest_mismatch(self):
+        wrong = PACKAGE + b" altered"
+
+        def read_url(url, _limit):
+            if url.endswith("/dists/focal/InRelease"):
+                return INRELEASE
+            if url.endswith("/main/binary-amd64/Packages.xz"):
+                return PACKAGES_XZ
+            if url.startswith(fallback.ARCHIVE_BASES[0]):
+                return wrong
+            if url.startswith(fallback.ARCHIVE_BASES[1]):
+                return wrong
+            raise AssertionError(f"unexpected fetch: {url}")
+
+        with tempfile.TemporaryDirectory() as temp, \
+                mock.patch.object(fallback, "_read_url", side_effect=read_url), \
+                mock.patch.object(fallback, "_verify_inrelease", return_value=(RELEASE, "790BC7277767219C42C86F933B4FE6ACC0B21F32")):
+            root = Path(temp)
+            with self.assertRaisesRegex(RuntimeError, "does not match signed Snapshot"):
+                fallback.download_verified_fallbacks(
+                    [SNAPSHOT_URL], PROFILE, root / "apt-fallback", root / "report.json",
+                    keyring=root / "fixture.gpg",
+                )
+            self.assertFalse((root / "apt-fallback/libxfixes3_5.0.3-2_amd64.deb").exists())
+
+    def test_recovery_fails_closed_on_unpinned_timestamp_and_distribution(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            wrong_timestamp = {**PROFILE, "archiveSnapshot": "20261024T000000Z"}
+            with self.assertRaisesRegex(RuntimeError, "immutable snapshot timestamp"):
+                fallback._find_signed_package(SNAPSHOT_URL, wrong_timestamp, root / "fixture.gpg")
+            wrong_distribution = {**PROFILE, "distribution": "Debian"}
+            with self.assertRaisesRegex(RuntimeError, "restricted to Ubuntu"):
+                fallback.download_verified_fallbacks(
+                    [SNAPSHOT_URL], wrong_distribution, root / "cache", root / "report.json"
+                )
+
+    def test_inrelease_requires_a_pinned_ubuntu_archive_signer(self):
+        signed = (
+            b"-----BEGIN PGP SIGNED MESSAGE-----\nHash: SHA256\n\n"
+            b"Origin: Ubuntu\n-----BEGIN PGP SIGNATURE-----\nfixture\n"
+        )
+        with tempfile.TemporaryDirectory() as temp:
+            keyring = Path(temp) / "ubuntu-archive-keyring.gpg"
+            keyring.write_bytes(b"fixture keyring")
+            unknown = "[GNUPG:] VALIDSIG " + "A" * 40 + " 20261210 0 4 0 1 8 00 " + "B" * 40
+            with mock.patch.object(fallback.shutil, "which", return_value="/usr/bin/gpgv"), \
+                    mock.patch.object(fallback.subprocess, "run", return_value=SimpleNamespace(
+                        returncode=0, stdout=unknown, stderr="")):
+                with self.assertRaisesRegex(RuntimeError, "not signed by a pinned"):
+                    fallback._verify_inrelease(signed, keyring)
+
+            trusted = "[GNUPG:] VALIDSIG " + "A" * 40 + " 20261210 0 4 0 1 8 00 " \
+                + "790BC7277767219C42C86F933B4FE6ACC0B21F32"
+            with mock.patch.object(fallback.shutil, "which", return_value="/usr/bin/gpgv"), \
+                    mock.patch.object(fallback.subprocess, "run", return_value=SimpleNamespace(
+                        returncode=0, stdout=trusted, stderr="")):
+                release, signer = fallback._verify_inrelease(signed, keyring)
+            self.assertEqual(release, "Origin: Ubuntu\n")
+            self.assertEqual(signer, "790BC7277767219C42C86F933B4FE6ACC0B21F32")
+
+    def test_verified_report_can_rehydrate_a_separate_build_stage_cache(self):
+        def read_url(url, _limit):
+            if url == fallback.ARCHIVE_BASES[0] + "pool/main/libx/libxfixes/libxfixes3_5.0.3-2_amd64.deb":
+                return PACKAGE
+            raise AssertionError(f"unexpected fetch: {url}")
+
+        with tempfile.TemporaryDirectory() as temp, \
+                mock.patch.object(fallback, "_read_url", side_effect=read_url), \
+                mock.patch.object(fallback, "_find_signed_package", return_value={
+                    "filename": "pool/main/libx/libxfixes/libxfixes3_5.0.3-2_amd64.deb",
+                    "bytes": len(PACKAGE),
+                    "sha256": hashlib.sha256(PACKAGE).hexdigest(),
+                    "package": "libxfixes3",
+                    "version": "1:5.0.3-2",
+                    "architecture": "amd64",
+                    "suite": "focal",
+                    "component": "main",
+                    "snapshotInRelease": "https://snapshot.ubuntu.com/ubuntu/20261025T000000Z/dists/focal/InRelease",
+                    "snapshotInReleaseSha256": "1" * 64,
+                    "packagesIndex": "https://snapshot.ubuntu.com/ubuntu/20261025T000000Z/dists/focal/main/binary-amd64/Packages.xz",
+                    "packagesIndexSha256": "2" * 64,
+                    "ubuntuArchiveSigner": "790BC7277767219C42C86F933B4FE6ACC0B21F32",
+                }) as find_package:
+            root = Path(temp)
+            report = root / "apt-fallback.json"
+            fallback.download_verified_fallbacks([SNAPSHOT_URL], PROFILE, root / "build", report)
+            fallback.download_verified_fallbacks([SNAPSHOT_URL], PROFILE, root / "install", report)
+            self.assertTrue((root / "build/libxfixes3_5.0.3-2_amd64.deb").is_file())
+            self.assertTrue((root / "install/libxfixes3_5.0.3-2_amd64.deb").is_file())
+            self.assertEqual(find_package.call_count, 1)
+
+    def test_docker_build_retries_only_after_verified_recovery(self):
+        class FakeProcess:
+            def __init__(self, lines, code):
+                self.stdout = iter(lines)
+                self.code = code
+
+            def wait(self):
+                return self.code
+
+            def poll(self):
+                return self.code
+
+            def kill(self):
+                self.code = -9
+
+        processes = [
+            FakeProcess([f"E: Failed to fetch {SNAPSHOT_URL} 503 Service Unavailable\n"], 1),
+            FakeProcess([], 0),
+        ]
+        with tempfile.TemporaryDirectory() as temp, \
+                mock.patch.object(fallback.subprocess, "Popen", side_effect=processes) as popen, \
+                mock.patch.object(fallback, "download_verified_fallbacks", return_value=[SNAPSHOT_URL]) as download:
+            fallback.run_docker_build(["docker", "build"], PROFILE, Path(temp) / "cache", Path(temp) / "report.json")
+        self.assertEqual(popen.call_count, 2)
+        download.assert_called_once()
+
+    def test_docker_build_does_not_retry_for_non_snapshot_failures(self):
+        class FakeProcess:
+            stdout = iter(["Dockerfile parse error\n"])
+
+            def wait(self):
+                return 1
+
+            def poll(self):
+                return 1
+
+            def kill(self):
+                pass
+
+        with tempfile.TemporaryDirectory() as temp, \
+                mock.patch.object(fallback.subprocess, "Popen", return_value=FakeProcess()) as popen, \
+                mock.patch.object(fallback, "download_verified_fallbacks") as download:
+            with self.assertRaisesRegex(RuntimeError, "without a recoverable"):
+                fallback.run_docker_build(["docker", "build"], PROFILE, Path(temp) / "cache", Path(temp) / "report.json")
+        popen.assert_called_once()
+        download.assert_not_called()
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -121,6 +121,7 @@ jobs:
             ${{ runner.temp }}/package-reports/autopkgtest-summary.txt
             ${{ runner.temp }}/package-reports/signed-apt.txt
             ${{ runner.temp }}/package-reports/compatibility.txt
+            ${{ runner.temp }}/package-reports/apt-fallback.json
             ${{ runner.temp }}/package-reports/vulnerability-*.json
           if-no-files-found: ignore
           retention-days: 14

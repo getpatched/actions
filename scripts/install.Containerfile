@@ -7,6 +7,7 @@ ARG CANDIDATE_REQUESTS
 ARG BASELINE_REQUESTS
 ENV DEBIAN_FRONTEND=noninteractive
 COPY apt-retry.sh /usr/local/bin/getpatched-apt-retry.sh
+COPY apt-fallback/ /tmp/getpatched-apt-fallback/
 RUN --mount=type=secret,id=runner-ca,target=/tmp/runner-ca,mode=0444,required=true \
     --mount=type=bind,source=.,target=/candidate,readonly \
     set -eu; \
@@ -16,6 +17,10 @@ RUN --mount=type=secret,id=runner-ca,target=/tmp/runner-ca,mode=0444,required=tr
     rm -f /etc/apt/sources.list.d/* /etc/apt/apt.conf.d/docker-clean; \
     printf '%s' "$APT_SOURCES_B64" | base64 -d > /etc/apt/sources.list; \
     getpatched_apt_update; \
+    for archive in /tmp/getpatched-apt-fallback/*.deb; do \
+      [ -f "$archive" ] || continue; \
+      cp "$archive" /var/cache/apt/archives/; \
+    done; \
     if [ -n "$BASELINE_REQUESTS" ]; then \
       getpatched_apt_retry --download-only -y \
         install --no-install-recommends $BASELINE_REQUESTS $SMOKE_DEPENDENCIES; \

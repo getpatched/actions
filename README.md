@@ -6,6 +6,24 @@ Package CI builds the recipe's pinned distributor source with its selected patch
 and distro build tests enabled, then installs the exact binaries in a clean target
 environment. Package-specific hooks live in the recipe repository.
 
+Ubuntu Snapshot package-object recovery
+----------------------------------------
+
+If an Ubuntu Snapshot `.deb` request fails with a transient HTTP or transport
+error, Package CI may retry the Docker build after fetching that exact object
+from Canonical's Ubuntu archive endpoints. The recovery path verifies the
+configured snapshot timestamp, the Ubuntu archive signature on `InRelease`, the
+`Packages` index SHA256 and size recorded by that signed Release, and the
+selected package's SHA256 and size from that verified index. Only then is the
+archive copied into APT's package cache. Index/signature failures, unsupported
+hosts, unavailable objects, and any digest or size mismatch stop the build.
+
+The optional `apt-fallback.json` job artifact records each recovered package,
+the signed Snapshot metadata used, and the Canonical URL that served identical
+bytes. The fallback changes package transport only; target versions, source
+pins, APT signature checks, build and test gates, and publication permissions
+remain unchanged.
+
 ## Additional upstream suites
 
 Configure `ci/<target>/upstream-tests.json` for bounded commands with automatic

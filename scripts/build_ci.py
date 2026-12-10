@@ -116,6 +116,7 @@ def main():
     from package_recipe import download_source_assets, recipe_path
     from platform_policy import apt_source_list, target_profile
     from test_assets import load_assets, download_assets
+    from ubuntu_snapshot_fallback import run_docker_build
 
     target = policy["targetId"]
     profile = target_profile(json.loads((platform / "packages.json").read_text()), target)
@@ -163,15 +164,18 @@ def main():
             stage(reports, "pinned build environment")
             descriptors = temp / "descriptors"
             descriptors.mkdir()
+            build_fallback = descriptors / "apt-fallback"
+            build_fallback.mkdir()
+            (build_fallback / ".keep").touch()
             shutil.copyfile(script_dir / "apt-retry.sh", descriptors / "apt-retry.sh")
             for descriptor in (temp / "source").glob("*.dsc"):
                 shutil.copyfile(descriptor, descriptors / descriptor.name)
-            run("docker", "build", "--platform", platform_arg, "-t", image,
+            run_docker_build(("docker", "build", "--platform", platform_arg, "-t", image,
                 "-f", str(script_dir / "build.Containerfile"), *ca_args,
                 "--build-arg", f"BASE_IMAGE={profile['baseImage']}",
                 "--build-arg", f"APT_SOURCES_B64={pinned_apt_sources(apt_source_list(profile, include_sources=False))}",
                 "--build-arg", f"TEST_DEPENDENCIES={' '.join(dependencies)}",
-                str(descriptors))
+                str(descriptors)), profile, build_fallback, reports / "apt-fallback.json")
             stage(reports, "start build container")
             isolated = ["--network", "none", "--security-opt", "no-new-privileges:true",
                         "--pids-limit", "512", "--cap-drop", "NET_RAW"]
@@ -190,6 +194,9 @@ def main():
             stage(reports, "binary selection")
             selected = temp / "install"
             selected.mkdir()
+            install_fallback = selected / "apt-fallback"
+            install_fallback.mkdir()
+            (install_fallback / ".keep").touch()
             for binary in binaries:
                 version = policy["version"].split(":")[-1]
                 for arch in (profile["architecture"], "all"):
@@ -213,13 +220,14 @@ def main():
             stage(reports, "clean install dependency preparation")
             shutil.copyfile(script_dir / "apt-retry.sh", selected / "apt-retry.sh")
             shutil.copyfile(script_dir / "install.Containerfile", temp / "Dockerfile")
-            run("docker", "build", "--platform", platform_arg, "-t", install, *ca_args,
+            run_docker_build(("docker", "build", "--platform", platform_arg, "-t", install, *ca_args,
                 "--build-arg", f"BASE_IMAGE={profile['baseImage']}",
                 "--build-arg", f"APT_SOURCES_B64={pinned_apt_sources(apt_source_list(profile, include_sources=False))}",
                 "--build-arg", f"SMOKE_DEPENDENCIES={' '.join(smoke_dependencies)}",
                 "--build-arg", "CANDIDATE_REQUESTS=" + " ".join(f"{binary}={policy['version']}" for binary in binaries),
                 "--build-arg", f"BASELINE_REQUESTS={' '.join(baseline_requests)}",
-                "-f", str(temp / "Dockerfile"), str(selected))
+                "-f", str(temp / "Dockerfile"), str(selected)),
+                profile, install_fallback, reports / "apt-fallback.json")
             stage(reports, "clean install")
             try:
                 run_recipe("docker", "run", "--name", install, "--platform", platform_arg, *isolated,
