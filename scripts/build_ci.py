@@ -163,6 +163,7 @@ def main():
             stage(reports, "pinned build environment")
             descriptors = temp / "descriptors"
             descriptors.mkdir()
+            shutil.copyfile(script_dir / "apt-retry.sh", descriptors / "apt-retry.sh")
             for descriptor in (temp / "source").glob("*.dsc"):
                 shutil.copyfile(descriptor, descriptors / descriptor.name)
             run("docker", "build", "--platform", platform_arg, "-t", image,
