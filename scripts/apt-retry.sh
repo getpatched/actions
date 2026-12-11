@@ -76,16 +76,37 @@ getpatched_apt_restore_verified_indexes() {
             "$lists_dir"/*) ;;
             *) rm -f "$failed_urls" "$targets_file"; return 1 ;;
         esac
-        mkdir -p "${target_file%/*}"
+        if ! mkdir -p "${target_file%/*}"; then
+            rm -f "$target_file" "$failed_urls" "$targets_file"
+            return 1
+        fi
         case "$target_file" in
             *.lz4)
                 apt_helper=$(command -v apt-helper || printf '%s' /usr/lib/apt/apt-helper)
                 [ -x "$apt_helper" ] || { rm -f "$failed_urls" "$targets_file"; return 1; }
-                "$apt_helper" cat-file -C lz4 "$cache_file" > "$target_file"
+                if ! "$apt_helper" cat-file -C lz4 "$cache_file" > "$target_file"; then
+                    rm -f "$target_file" "$failed_urls" "$targets_file"
+                    return 1
+                fi
                 ;;
-            *.gz) gzip -c "$cache_file" > "$target_file" ;;
-            *.xz) xz -c "$cache_file" > "$target_file" ;;
-            *) cp "$cache_file" "$target_file" ;;
+            *.gz)
+                if ! gzip -c "$cache_file" > "$target_file"; then
+                    rm -f "$target_file" "$failed_urls" "$targets_file"
+                    return 1
+                fi
+                ;;
+            *.xz)
+                if ! xz -c "$cache_file" > "$target_file"; then
+                    rm -f "$target_file" "$failed_urls" "$targets_file"
+                    return 1
+                fi
+                ;;
+            *)
+                if ! cp "$cache_file" "$target_file"; then
+                    rm -f "$target_file" "$failed_urls" "$targets_file"
+                    return 1
+                fi
+                ;;
         esac
         restored=$((restored + 1))
     done < "$mapping_file"

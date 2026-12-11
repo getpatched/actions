@@ -75,7 +75,7 @@ jobs:
     name: Build and test (${{ matrix.target }})
     needs: recipe
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 100
+    timeout-minutes: 180
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.recipe.outputs.matrix) }}

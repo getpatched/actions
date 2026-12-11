@@ -31,7 +31,7 @@ class AptRetryTests(unittest.TestCase):
         path.chmod(0o755)
         return path
 
-    def apt_env(self, behavior):
+    def apt_env(self, behavior, target_filename=None):
         env = os.environ.copy()
         env.update({
             "PATH": f"{self.bin}:{env['PATH']}",
@@ -41,7 +41,7 @@ class AptRetryTests(unittest.TestCase):
             "GETPATCHED_APT_LISTS_DIR": str(self.lists),
             "GETPATCHED_APT_INDEX_FALLBACK_DIR": str(self.fallback),
             "APT_INDEX_URL": "https://snapshot.ubuntu.com/ubuntu/20261025T000000Z/dists/focal/main/binary-amd64/Packages",
-            "APT_INDEX_TARGET_FILENAME": "snapshot.ubuntu.com_ubuntu_20261025T000000Z_dists_focal_main_binary-amd64_Packages.lz4",
+            "APT_INDEX_TARGET_FILENAME": target_filename or "snapshot.ubuntu.com_ubuntu_20261025T000000Z_dists_focal_main_binary-amd64_Packages.lz4",
         })
         return env
 
@@ -83,11 +83,12 @@ exit 0
 """
         self.write_executable("apt-get", script)
 
-    def run_helper(self, behavior, command):
+    def run_helper(self, behavior, command, target_filename=None):
         self.install_fake_apt(behavior)
         shell_command = f'. "{SCRIPTS / "apt-retry.sh"}"; {command}'
         return subprocess.run(["/bin/sh", "-c", shell_command],
-                              capture_output=True, text=True, env=self.apt_env(behavior))
+                              capture_output=True, text=True,
+                              env=self.apt_env(behavior, target_filename))
 
     def call_count(self):
         return len(self.calls.read_text().splitlines()) if self.calls.exists() else 0
@@ -153,6 +154,44 @@ exit 0
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual(self.call_count(), 3)
         self.assertFalse((self.lists / filename).exists())
+
+    def test_verified_index_restore_retries_when_transform_or_copy_fails(self):
+        url = "https://snapshot.ubuntu.com/ubuntu/20261025T000000Z/dists/focal/main/binary-amd64/Packages"
+        contents = b"Package: verified\nVersion: 1\n\n"
+        digest = hashlib.sha256(contents).hexdigest()
+        cases = (
+            ("snapshot.ubuntu.com_Packages.lz4", "apt-helper"),
+            ("snapshot.ubuntu.com_Packages.gz", "gzip"),
+            ("snapshot.ubuntu.com_Packages.xz", "xz"),
+            ("snapshot.ubuntu.com_Packages", "cp"),
+        )
+
+        for filename, command in cases:
+            with self.subTest(command=command):
+                self.calls.unlink(missing_ok=True)
+                for existing in self.lists.iterdir():
+                    if existing.is_file():
+                        existing.unlink()
+                cache = self.fallback / "index-cache"
+                cache.mkdir(parents=True, exist_ok=True)
+                cache_file = cache / f"cache-{command}"
+                cache_file.write_bytes(contents)
+                (self.fallback / "verified-index-urls").write_text(url + "\n")
+                (self.fallback / "verified-index-mapping.tsv").write_text(
+                    f"{url}\t{cache_file.name}\t{digest}\n"
+                )
+                self.write_executable(command, "#!/bin/sh\nexit 1\n")
+
+                result = self.run_helper(
+                    "verified-index-fallback",
+                    "getpatched_apt_update",
+                    target_filename=filename,
+                )
+
+                self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertEqual(self.call_count(), 6)
+                self.assertNotIn("Using 1 APT index file", result.stdout)
+                self.assertFalse((self.lists / filename).exists())
 
     @unittest.skipUnless(shutil.which("apt-get"), "apt-get is unavailable")
     def test_real_apt_indextargets_format_reports_uri_and_cache_filename(self):
