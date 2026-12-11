@@ -130,7 +130,7 @@ def main():
     profile = target_profile(json.loads(platform_policy), target)
     platform_arg = profile["build"]["containerPlatform"]
     binaries = policy["binaryPackages"]
-    ca_args, ca_bundle_source, ca_bundle_sha256 = runner_ca_bundle()
+    ca_args, ca_bundle_sha256, ca_bundle_source = runner_ca_bundle()
     script_dir = Path(__file__).resolve().parent
     image = f"pkg-ci-{uuid.uuid4().hex[:12]}"
     job = image + "-build"
