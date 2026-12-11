@@ -172,7 +172,7 @@ jobs:
               'additional upstream tests') stage='additional upstream tests' ;;
               'test configuration') stage='test configuration' ;;
               'test data download and checksum verification') stage='test data download and checksum verification' ;;
-              'source download and checksum verification'|'pinned build environment'|'start build container'|'binary selection'|'sign test APT repository'|'clean install dependency preparation'|'clean install'|'installed package smoke test'|'installed package compatibility'|'installed distro tests'|'paired vulnerability scans') stage="$(cat "$report")" ;;
+              'Debian vendor snapshot verification'|'source download and checksum verification'|'pinned build environment'|'start build container'|'binary selection'|'sign test APT repository'|'clean install dependency preparation'|'clean install'|'installed package smoke test'|'installed package compatibility'|'installed distro tests'|'paired vulnerability scans') stage="$(cat "$report")" ;;
             esac
           fi
           if [[ "$DRIFT" == true ]]; then stage='source drift check'; fi

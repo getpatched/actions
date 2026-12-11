@@ -88,6 +88,32 @@ def pinned_apt_sources(source_list):
     return base64.b64encode(source_list.encode()).decode()
 
 
+def build_profile(profile, snapshots, ca_bundle):
+    if snapshots is None:
+        return profile
+    sources = []
+    for source in profile["aptSources"]:
+        match = re.fullmatch(
+            r"(https://snapshot(?:-fastly)?\.debian\.org/archive/(debian(?:-security)?)/)"
+            + re.escape(profile["archiveSnapshot"]) + r"/", source["uri"],
+        )
+        if not match:
+            raise ValueError("Every configured APT pocket must use the Platform snapshot path")
+        uri = f"{match[1]}{snapshots[match[2]]}/"
+        probe = subprocess.run((
+            "curl", "--disable", "--silent", "--show-error", "--head", "--proto", "=https", "--cacert", ca_bundle,
+            "--connect-timeout", "10", "--max-time", "25", "--retry", "2", "--retry-max-time", "50",
+            "--output", "/dev/null", "--write-out", "%{http_code}", uri,
+        ), check=True, capture_output=True, text=True)
+        if probe.stdout != "200":
+            raise ValueError(f"Debian snapshot must name an exact archive import: {uri} (HTTP {probe.stdout})")
+        sources.append({**source, "uri": uri})
+    return {
+        **profile,
+        "aptSources": sources,
+    }
+
+
 def test_dependencies(recipe, target, filename, recipe_path):
     relative = f"ci/{target}/{filename}"
     path = recipe / relative
@@ -127,10 +153,14 @@ def main():
 
     target = policy["targetId"]
     platform_policy = (platform / "packages.json").read_bytes()
-    profile = target_profile(json.loads(platform_policy), target)
+    snapshots = policy.get("archiveSnapshots")
+    ca_args, ca_bundle_sha256, ca_bundle_source = runner_ca_bundle()
+    if snapshots is not None:
+        stage(reports, "Debian vendor snapshot verification")
+    ca_bundle_path = ca_args[1].removeprefix("id=runner-ca,src=")
+    profile = build_profile(target_profile(json.loads(platform_policy), target), snapshots, ca_bundle_path)
     platform_arg = profile["build"]["containerPlatform"]
     binaries = policy["binaryPackages"]
-    ca_args, ca_bundle_sha256, ca_bundle_source = runner_ca_bundle()
     script_dir = Path(__file__).resolve().parent
     image = f"pkg-ci-{uuid.uuid4().hex[:12]}"
     job = image + "-build"
@@ -165,7 +195,7 @@ def main():
             stage(reports, "source download and checksum verification")
             source_assets = download_source_assets(policy, temp / "source")
             build_inputs = {
-                "schemaVersion": 1,
+                "schemaVersion": 2 if snapshots is not None else 1,
                 "source": policy["source"],
                 "targetId": target,
                 "architecture": profile["architecture"],
@@ -184,6 +214,9 @@ def main():
                 "platformPolicySha256": hashlib.sha256(platform_policy).hexdigest(),
                 "sourceAssets": source_assets,
             }
+            if snapshots is not None:
+                del build_inputs["archiveSnapshot"]
+                build_inputs["archiveSnapshots"] = snapshots
             if assets:
                 stage(reports, "test data download and checksum verification")
                 download_assets(assets, temp / "test-assets")

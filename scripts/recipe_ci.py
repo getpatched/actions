@@ -1,6 +1,7 @@
 """Resolve and validate package PR build inputs without release policy."""
 
 import argparse
+from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
@@ -20,6 +21,20 @@ def validate_archive_asset(validate_source_asset, asset, package, version, *, di
             validated_asset = {**asset, "url": f"https://snapshot.debian.org{pool_path}"}
     validate_source_asset(validated_asset, package, version, distribution=distribution, descriptor=descriptor)
     return asset
+
+
+def baseline_snapshots(distribution, baseline, snapshots):
+    if distribution != "Debian" or not baseline:
+        raise ValueError("Archive snapshot overrides require a Debian CI baseline target")
+    if not isinstance(snapshots, dict) or set(snapshots) != {"debian", "debian-security"}:
+        raise ValueError("Pin both Debian main and security archive snapshots")
+    for snapshot in snapshots.values():
+        if not isinstance(snapshot, str) or not re.fullmatch(r"[0-9]{8}T[0-9]{6}Z", snapshot):
+            raise ValueError("Expected an immutable Debian archive snapshot timestamp")
+        when = datetime.strptime(snapshot, "%Y%m%dT%H%M%SZ").replace(tzinfo=timezone.utc)
+        if when >= datetime.now(timezone.utc):
+            raise ValueError("Debian archive snapshot timestamp must be in the past")
+    return snapshots
 
 
 def main():
@@ -106,6 +121,10 @@ def main():
                 raise ValueError("CI baseline recipes require schema 3 and cannot select patches or request release access")
             if schema == 3 and not security and not baseline_target:
                 raise ValueError("Targets without security patches must declare CI baseline status")
+            snapshot_config = f"ci/{target_id}/archive-snapshots.json"
+            snapshots = None
+            if (root / snapshot_config).exists() or (root / snapshot_config).is_symlink():
+                snapshots = baseline_snapshots(distro, baseline_target, load_json(recipe_path(root, snapshot_config)))
             if len(set(selected)) != len(selected):
                 raise ValueError("Duplicate selected patch")
             for patch_id in selected:
@@ -144,6 +163,8 @@ def main():
                 "baselineBinaryVersions": baseline_versions,
                 "descriptor": descriptor, "sourceFiles": assets,
             }
+            if snapshots is not None:
+                policies[target_id]["archiveSnapshots"] = snapshots
         except (KeyError, TypeError, ValueError, RuntimeError) as error:
             raise ValueError(f"{repository} / {target_id}: {error}") from error
 
