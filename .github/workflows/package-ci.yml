@@ -125,6 +125,33 @@ jobs:
             ${{ runner.temp }}/package-reports/vulnerability-*.json
           if-no-files-found: ignore
           retention-days: 14
+      - name: Validate required build evidence
+        id: validate_build_evidence
+        if: ${{ success() && !inputs.drift }}
+        run: |
+          python3 - "$RUNNER_TEMP/package-reports" <<'PY'
+          import hashlib
+          import json
+          from pathlib import Path
+          import sys
+
+          reports = Path(sys.argv[1])
+          record = json.loads((reports / "build-inputs.json").read_text())
+          inventory = (reports / "build-toolchain.tsv").read_bytes()
+          if not inventory or hashlib.sha256(inventory).hexdigest() != record["toolchainInventorySha256"]:
+              raise SystemExit("The required build toolchain inventory is missing or does not match its provenance")
+          PY
+      - name: Upload verified build inputs
+        id: upload_build_evidence
+        if: ${{ success() && !inputs.drift }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: package-build-inputs-${{ matrix.target }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/package-reports/build-inputs.json
+            ${{ runner.temp }}/package-reports/build-toolchain.tsv
+          if-no-files-found: error
+          retention-days: 30
       - name: Check source and dependency drift
         if: ${{ inputs.drift }}
         run: python3 tooling/scripts/source_drift.py --platform platform --policy "$RUNNER_TEMP/policy.json"
@@ -133,6 +160,8 @@ jobs:
         env:
           TARGET: ${{ matrix.target }}
           DRIFT: ${{ inputs.drift }}
+          EVIDENCE_VALIDATION: ${{ steps.validate_build_evidence.outcome }}
+          EVIDENCE_UPLOAD: ${{ steps.upload_build_evidence.outcome }}
         run: |
           stage='checkout or build environment preparation'
           report="$RUNNER_TEMP/package-reports/stage"
@@ -147,6 +176,8 @@ jobs:
             esac
           fi
           if [[ "$DRIFT" == true ]]; then stage='source drift check'; fi
+          if [[ "$EVIDENCE_VALIDATION" == failure ]]; then stage='build evidence validation'; fi
+          if [[ "$EVIDENCE_UPLOAD" == failure ]]; then stage='build evidence upload'; fi
           echo "::error title=Package CI failure::$GITHUB_REPOSITORY / $TARGET / $stage"
           printf 'Failed: %s / %s / %s\n' "$GITHUB_REPOSITORY" "$TARGET" "$stage" >> "$GITHUB_STEP_SUMMARY"
 
