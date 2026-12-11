@@ -126,6 +126,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
       - name: Validate required build evidence
+        id: validate_build_evidence
         if: ${{ success() && !inputs.drift }}
         run: |
           python3 - "$RUNNER_TEMP/package-reports" <<'PY'
@@ -141,6 +142,7 @@ jobs:
               raise SystemExit("The required build toolchain inventory is missing or does not match its provenance")
           PY
       - name: Upload verified build inputs
+        id: upload_build_evidence
         if: ${{ success() && !inputs.drift }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
@@ -158,6 +160,8 @@ jobs:
         env:
           TARGET: ${{ matrix.target }}
           DRIFT: ${{ inputs.drift }}
+          EVIDENCE_VALIDATION: ${{ steps.validate_build_evidence.outcome }}
+          EVIDENCE_UPLOAD: ${{ steps.upload_build_evidence.outcome }}
         run: |
           stage='checkout or build environment preparation'
           report="$RUNNER_TEMP/package-reports/stage"
@@ -172,6 +176,8 @@ jobs:
             esac
           fi
           if [[ "$DRIFT" == true ]]; then stage='source drift check'; fi
+          if [[ "$EVIDENCE_VALIDATION" == failure ]]; then stage='build evidence validation'; fi
+          if [[ "$EVIDENCE_UPLOAD" == failure ]]; then stage='build evidence upload'; fi
           echo "::error title=Package CI failure::$GITHUB_REPOSITORY / $TARGET / $stage"
           printf 'Failed: %s / %s / %s\n' "$GITHUB_REPOSITORY" "$TARGET" "$stage" >> "$GITHUB_STEP_SUMMARY"
 
