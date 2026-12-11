@@ -11,9 +11,11 @@ Pin both `debian` and `debian-security` to exact archive import timestamps
 in that JSON object.
 Choose signed snapshots containing the exact vendor binaries for the pinned
 source version. Package CI uses those snapshots during build, install, and
-paired scanning, and records the timestamps in `build-inputs.json`. The base
-image and repository scopes come from the Platform profile. Scheduled drift
-checks still read the live Debian indexes.
+paired scanning. Their `build-inputs.json` uses schema version 2 and records
+the two imports in `archiveSnapshots`. Other records continue to use schema
+version 1 with `archiveSnapshot`. The base image and repository scopes come
+from the Platform profile. Scheduled drift checks still read the live Debian
+indexes.
 
 Ubuntu Snapshot package-object recovery
 ----------------------------------------

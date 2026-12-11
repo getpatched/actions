@@ -195,7 +195,7 @@ def main():
             stage(reports, "source download and checksum verification")
             source_assets = download_source_assets(policy, temp / "source")
             build_inputs = {
-                "schemaVersion": 1,
+                "schemaVersion": 2 if snapshots is not None else 1,
                 "source": policy["source"],
                 "targetId": target,
                 "architecture": profile["architecture"],
