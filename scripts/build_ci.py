@@ -101,7 +101,7 @@ def build_profile(profile, snapshots, ca_bundle):
             raise ValueError("Every configured APT pocket must use the Platform snapshot path")
         uri = f"{match[1]}{snapshots[match[2]]}/"
         probe = subprocess.run((
-            "curl", "--silent", "--show-error", "--head", "--proto", "=https", "--cacert", ca_bundle,
+            "curl", "--disable", "--silent", "--show-error", "--head", "--proto", "=https", "--cacert", ca_bundle,
             "--connect-timeout", "10", "--max-time", "25", "--retry", "2", "--retry-max-time", "50",
             "--output", "/dev/null", "--write-out", "%{http_code}", uri,
         ), check=True, capture_output=True, text=True)

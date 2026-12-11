@@ -41,6 +41,7 @@ class VendorSnapshotTests(unittest.TestCase):
             self.assertEqual(new, {**original, "uri": url})
         for call, url in zip(run.call_args_list, urls):
             command = call.args[0]
+            self.assertEqual(command[:2], ("curl", "--disable"))
             self.assertEqual(command[-1], url)
             self.assertEqual(command[command.index("--cacert") + 1], "/ca.pem")
             self.assertNotIn("--location", command)
