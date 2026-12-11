@@ -6,8 +6,9 @@ Package CI builds the recipe's pinned distributor source with its selected patch
 and distro build tests enabled, then installs the exact binaries in a clean target
 environment. Package-specific hooks live in the recipe repository.
 
-Debian `ci-baseline` targets can set `archiveSnapshots` in their target JSON.
-Pin both `debian` and `debian-security` to exact archive import timestamps.
+Debian `ci-baseline` targets can add `ci/<target>/archive-snapshots.json`.
+Pin both `debian` and `debian-security` to exact archive import timestamps
+in that JSON object.
 Choose signed snapshots containing the exact vendor binaries for the pinned
 source version. Package CI uses those snapshots during build, install, and
 paired scanning, and records the timestamps in `build-inputs.json`. The base

@@ -23,12 +23,9 @@ def validate_archive_asset(validate_source_asset, asset, package, version, *, di
     return asset
 
 
-def baseline_snapshots(profile, target):
-    if "archiveSnapshots" not in target:
-        return None
-    if profile["distribution"] != "Debian" or target.get("status") != "ci-baseline":
+def baseline_snapshots(distribution, baseline, snapshots):
+    if distribution != "Debian" or not baseline:
         raise ValueError("Archive snapshot overrides require a Debian CI baseline target")
-    snapshots = target["archiveSnapshots"]
     if not isinstance(snapshots, dict) or set(snapshots) != {"debian", "debian-security"}:
         raise ValueError("Pin both Debian main and security archive snapshots")
     for snapshot in snapshots.values():
@@ -124,7 +121,10 @@ def main():
                 raise ValueError("CI baseline recipes require schema 3 and cannot select patches or request release access")
             if schema == 3 and not security and not baseline_target:
                 raise ValueError("Targets without security patches must declare CI baseline status")
-            snapshots = baseline_snapshots(profile, target)
+            snapshot_config = f"ci/{target_id}/archive-snapshots.json"
+            snapshots = None
+            if (root / snapshot_config).exists() or (root / snapshot_config).is_symlink():
+                snapshots = baseline_snapshots(distro, baseline_target, load_json(recipe_path(root, snapshot_config)))
             if len(set(selected)) != len(selected):
                 raise ValueError("Duplicate selected patch")
             for patch_id in selected:

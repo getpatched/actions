@@ -10,19 +10,16 @@ SNAPSHOTS = {"debian": "20261030T000000Z", "debian-security": "20261029T000000Z"
 
 class VendorSnapshotTests(unittest.TestCase):
     def test_only_debian_baseline_targets_can_select_a_snapshot(self):
-        debian = {"distribution": "Debian"}
-        target = {"status": "ci-baseline", "archiveSnapshots": SNAPSHOTS}
-        self.assertIsNone(baseline_snapshots(debian, {}))
-        self.assertEqual(baseline_snapshots(debian, target), SNAPSHOTS)
+        self.assertEqual(baseline_snapshots("Debian", True, SNAPSHOTS), SNAPSHOTS)
         with self.assertRaises(ValueError):
-            baseline_snapshots({"distribution": "Ubuntu"}, target)
+            baseline_snapshots("Ubuntu", True, SNAPSHOTS)
         with self.assertRaises(ValueError):
-            baseline_snapshots(debian, {**target, "status": "patched"})
+            baseline_snapshots("Debian", False, SNAPSHOTS)
         for invalid in (None, "20261311T175413Z", "20261211T175413Z/extra", "20991231T235959Z"):
             with self.subTest(invalid=invalid), self.assertRaises(ValueError):
-                baseline_snapshots(debian, {**target, "archiveSnapshots": {**SNAPSHOTS, "debian": invalid}})
+                baseline_snapshots("Debian", True, {**SNAPSHOTS, "debian": invalid})
         with self.assertRaisesRegex(ValueError, "both Debian"):
-            baseline_snapshots(debian, {**target, "archiveSnapshots": {"debian": SNAPSHOTS["debian"]}})
+            baseline_snapshots("Debian", True, {"debian": SNAPSHOTS["debian"]})
 
     @patch("build_ci.urlopen")
     def test_rewrites_both_pockets_without_mutating_the_trusted_profile(self, open_url):
