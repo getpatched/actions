@@ -116,6 +116,8 @@ jobs:
         with:
           name: package-test-results-${{ matrix.target }}-${{ github.run_attempt }}
           path: |
+            ${{ runner.temp }}/package-reports/build-inputs.json
+            ${{ runner.temp }}/package-reports/build-toolchain.tsv
             ${{ runner.temp }}/package-reports/upstream-junit.xml
             ${{ runner.temp }}/package-reports/test-assets.json
             ${{ runner.temp }}/package-reports/autopkgtest-summary.txt

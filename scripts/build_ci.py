@@ -2,6 +2,7 @@
 
 import argparse
 import base64
+import hashlib
 import json
 from pathlib import Path
 import re
@@ -119,7 +120,8 @@ def main():
     from ubuntu_snapshot_fallback import run_docker_build
 
     target = policy["targetId"]
-    profile = target_profile(json.loads((platform / "packages.json").read_text()), target)
+    platform_policy = (platform / "packages.json").read_bytes()
+    profile = target_profile(json.loads(platform_policy), target)
     platform_arg = profile["build"]["containerPlatform"]
     binaries = policy["binaryPackages"]
     ca_args, _, _ = runner_ca_bundle()
@@ -155,7 +157,27 @@ def main():
         temp = Path(folder)
         try:
             stage(reports, "source download and checksum verification")
-            download_source_assets(policy, temp / "source")
+            source_assets = download_source_assets(policy, temp / "source")
+            build_inputs = {
+                "schemaVersion": 1,
+                "source": policy["source"],
+                "targetId": target,
+                "architecture": profile["architecture"],
+                "containerPlatform": platform_arg,
+                "baselineVersion": policy["baseVersion"],
+                "candidateVersion": policy["version"],
+                "baselineBinaryVersions": policy["baselineBinaryVersions"],
+                "binaryPackages": binaries,
+                "archiveSnapshot": profile["archiveSnapshot"],
+                "baseImage": profile["baseImage"],
+                "recipeCommit": subprocess.check_output(("git", "-C", recipe, "rev-parse", "HEAD"), text=True).strip(),
+                "platformCommit": subprocess.check_output(("git", "-C", platform, "rev-parse", "HEAD"), text=True).strip(),
+                "toolingCommit": subprocess.check_output(("git", "-C", script_dir, "rev-parse", "HEAD"), text=True).strip(),
+                "platformPolicySha256": hashlib.sha256(platform_policy).hexdigest(),
+                "sourceAssets": source_assets,
+            }
+            build_inputs_path = reports / "build-inputs.json"
+            build_inputs_path.write_text(json.dumps(build_inputs, indent=2) + "\n")
             if assets:
                 stage(reports, "test data download and checksum verification")
                 download_assets(assets, temp / "test-assets")
@@ -176,9 +198,27 @@ def main():
                 "--build-arg", f"APT_SOURCES_B64={pinned_apt_sources(apt_source_list(profile, include_sources=False))}",
                 "--build-arg", f"TEST_DEPENDENCIES={' '.join(dependencies)}",
                 str(descriptors)), profile, build_fallback, reports / "apt-fallback.json")
-            stage(reports, "start build container")
+            builder_id = subprocess.check_output(
+                ("docker", "image", "inspect", "--format", "{{.Id}}", image), text=True).strip()
+            if not re.fullmatch(r"sha256:[0-9a-f]{64}", builder_id):
+                raise ValueError("Build image did not resolve to an immutable Docker image ID")
             isolated = ["--network", "none", "--security-opt", "no-new-privileges:true",
                         "--pids-limit", "512", "--cap-drop", "NET_RAW"]
+            inventory_path = reports / "build-toolchain.tsv"
+            inventory = subprocess.check_output((
+                "docker", "run", "--rm", "--platform", platform_arg, *isolated,
+                "--entrypoint", "dpkg-query", builder_id, "-W",
+                "-f=${db:Status-Status}\t${binary:Package}\t${Version}\t${Architecture}\n",
+            ), text=True)
+            installed = [line.removeprefix("installed\t") for line in inventory.splitlines()
+                         if line.startswith("installed\t")]
+            if not installed:
+                raise ValueError("Build image returned no installed package inventory")
+            inventory_path.write_text("\n".join(installed) + "\n")
+            build_inputs["builderImageId"] = builder_id
+            build_inputs["toolchainInventorySha256"] = hashlib.sha256(inventory_path.read_bytes()).hexdigest()
+            build_inputs_path.write_text(json.dumps(build_inputs, indent=2) + "\n")
+            stage(reports, "start build container")
             try:
                 run_recipe("docker", "run", "--name", job, "--platform", platform_arg,
                     *isolated, *offline_resolver_config(temp),
@@ -187,7 +227,7 @@ def main():
                     *(mount(temp / "test-assets", "/test-assets") if assets else []),
                     *mount(script_dir / "upstream_tests.py", "/upstream_tests.py"),
                     *mount(platform / "verification/materialize-package.py", "/materialize-package.py"),
-                    image, "bash", "/build.sh", target)
+                    builder_id, "bash", "/build.sh", target)
             finally:
                 record_container_report(job, temp, reports, "stage", 128)
                 record_container_report(job, temp, reports, "upstream-junit.xml", 2 * 1024 * 1024)
