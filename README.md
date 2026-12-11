@@ -6,6 +6,14 @@ Package CI builds the recipe's pinned distributor source with its selected patch
 and distro build tests enabled, then installs the exact binaries in a clean target
 environment. Package-specific hooks live in the recipe repository.
 
+Debian `ci-baseline` targets can set `archiveSnapshot` to a timestamp such as
+`20261211T175413Z` in their target JSON. Choose a signed snapshot containing the
+exact vendor binaries for the pinned source version. Package CI uses that
+timestamp for all APT pockets during build, install, and paired scanning, and
+records it in `build-inputs.json`. The base image and repository scopes come
+from the Platform profile. Scheduled drift checks still read the live Debian
+indexes. The snapshot field is available only to Debian CI baseline targets.
+
 Ubuntu Snapshot package-object recovery
 ----------------------------------------
 

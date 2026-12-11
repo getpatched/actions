@@ -88,6 +88,22 @@ def pinned_apt_sources(source_list):
     return base64.b64encode(source_list.encode()).decode()
 
 
+def build_profile(profile, snapshot):
+    if snapshot is None:
+        return profile
+    original = f"/{profile['archiveSnapshot']}/"
+    if any(source["uri"].count(original) != 1 for source in profile["aptSources"]):
+        raise ValueError("Every configured APT pocket must use the Platform snapshot path")
+    return {
+        **profile,
+        "archiveSnapshot": snapshot,
+        "aptSources": [
+            {**source, "uri": source["uri"].replace(original, f"/{snapshot}/")}
+            for source in profile["aptSources"]
+        ],
+    }
+
+
 def test_dependencies(recipe, target, filename, recipe_path):
     relative = f"ci/{target}/{filename}"
     path = recipe / relative
@@ -127,7 +143,7 @@ def main():
 
     target = policy["targetId"]
     platform_policy = (platform / "packages.json").read_bytes()
-    profile = target_profile(json.loads(platform_policy), target)
+    profile = build_profile(target_profile(json.loads(platform_policy), target), policy.get("archiveSnapshot"))
     platform_arg = profile["build"]["containerPlatform"]
     binaries = policy["binaryPackages"]
     ca_args, ca_bundle_sha256, ca_bundle_source = runner_ca_bundle()

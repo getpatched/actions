@@ -1,6 +1,7 @@
 """Resolve and validate package PR build inputs without release policy."""
 
 import argparse
+from datetime import datetime
 import json
 import os
 from pathlib import Path
@@ -20,6 +21,18 @@ def validate_archive_asset(validate_source_asset, asset, package, version, *, di
             validated_asset = {**asset, "url": f"https://snapshot.debian.org{pool_path}"}
     validate_source_asset(validated_asset, package, version, distribution=distribution, descriptor=descriptor)
     return asset
+
+
+def baseline_snapshot(profile, target):
+    if "archiveSnapshot" not in target:
+        return None
+    if profile["distribution"] != "Debian" or target.get("status") != "ci-baseline":
+        raise ValueError("An archive snapshot override requires a Debian CI baseline target")
+    snapshot = target["archiveSnapshot"]
+    if not isinstance(snapshot, str) or not re.fullmatch(r"[0-9]{8}T[0-9]{6}Z", snapshot):
+        raise ValueError("Expected an immutable Debian archive snapshot timestamp")
+    datetime.strptime(snapshot, "%Y%m%dT%H%M%SZ")
+    return snapshot
 
 
 def main():
@@ -106,6 +119,7 @@ def main():
                 raise ValueError("CI baseline recipes require schema 3 and cannot select patches or request release access")
             if schema == 3 and not security and not baseline_target:
                 raise ValueError("Targets without security patches must declare CI baseline status")
+            snapshot = baseline_snapshot(profile, target)
             if len(set(selected)) != len(selected):
                 raise ValueError("Duplicate selected patch")
             for patch_id in selected:
@@ -144,6 +158,8 @@ def main():
                 "baselineBinaryVersions": baseline_versions,
                 "descriptor": descriptor, "sourceFiles": assets,
             }
+            if snapshot is not None:
+                policies[target_id]["archiveSnapshot"] = snapshot
         except (KeyError, TypeError, ValueError, RuntimeError) as error:
             raise ValueError(f"{repository} / {target_id}: {error}") from error
 
