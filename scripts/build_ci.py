@@ -71,6 +71,12 @@ def stage(reports, name):
     print(f"::notice title=Package CI stage::{name}", flush=True)
 
 
+def write_report(path, data):
+    temporary = path.with_suffix(path.suffix + ".tmp")
+    temporary.write_text(data)
+    temporary.replace(path)
+
+
 def pinned_apt_sources(source_list):
     # Timestamped Debian snapshots intentionally retain historical Release metadata.
     # Keep signature and checksum verification, including expiry for live archives.
@@ -124,7 +130,7 @@ def main():
     profile = target_profile(json.loads(platform_policy), target)
     platform_arg = profile["build"]["containerPlatform"]
     binaries = policy["binaryPackages"]
-    ca_args, _, _ = runner_ca_bundle()
+    ca_args, ca_bundle_source, ca_bundle_sha256 = runner_ca_bundle()
     script_dir = Path(__file__).resolve().parent
     image = f"pkg-ci-{uuid.uuid4().hex[:12]}"
     job = image + "-build"
@@ -170,14 +176,14 @@ def main():
                 "binaryPackages": binaries,
                 "archiveSnapshot": profile["archiveSnapshot"],
                 "baseImage": profile["baseImage"],
+                "runnerCaBundleSource": ca_bundle_source,
+                "runnerCaBundleSha256": ca_bundle_sha256,
                 "recipeCommit": subprocess.check_output(("git", "-C", recipe, "rev-parse", "HEAD"), text=True).strip(),
                 "platformCommit": subprocess.check_output(("git", "-C", platform, "rev-parse", "HEAD"), text=True).strip(),
                 "toolingCommit": subprocess.check_output(("git", "-C", script_dir, "rev-parse", "HEAD"), text=True).strip(),
                 "platformPolicySha256": hashlib.sha256(platform_policy).hexdigest(),
                 "sourceAssets": source_assets,
             }
-            build_inputs_path = reports / "build-inputs.json"
-            build_inputs_path.write_text(json.dumps(build_inputs, indent=2) + "\n")
             if assets:
                 stage(reports, "test data download and checksum verification")
                 download_assets(assets, temp / "test-assets")
@@ -214,10 +220,10 @@ def main():
                          if line.startswith("installed\t")]
             if not installed:
                 raise ValueError("Build image returned no installed package inventory")
-            inventory_path.write_text("\n".join(installed) + "\n")
+            write_report(inventory_path, "\n".join(installed) + "\n")
             build_inputs["builderImageId"] = builder_id
             build_inputs["toolchainInventorySha256"] = hashlib.sha256(inventory_path.read_bytes()).hexdigest()
-            build_inputs_path.write_text(json.dumps(build_inputs, indent=2) + "\n")
+            write_report(reports / "build-inputs.json", json.dumps(build_inputs, indent=2) + "\n")
             stage(reports, "start build container")
             try:
                 run_recipe("docker", "run", "--name", job, "--platform", platform_arg,
