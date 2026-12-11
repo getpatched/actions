@@ -11,6 +11,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+from urllib.request import urlopen
 import uuid
 
 
@@ -88,19 +89,25 @@ def pinned_apt_sources(source_list):
     return base64.b64encode(source_list.encode()).decode()
 
 
-def build_profile(profile, snapshot):
-    if snapshot is None:
+def build_profile(profile, snapshots):
+    if snapshots is None:
         return profile
-    original = f"/{profile['archiveSnapshot']}/"
-    if any(source["uri"].count(original) != 1 for source in profile["aptSources"]):
-        raise ValueError("Every configured APT pocket must use the Platform snapshot path")
+    sources = []
+    for source in profile["aptSources"]:
+        match = re.fullmatch(
+            r"(https://snapshot(?:-fastly)?\.debian\.org/archive/(debian(?:-security)?)/)"
+            + re.escape(profile["archiveSnapshot"]) + r"/", source["uri"],
+        )
+        if not match:
+            raise ValueError("Every configured APT pocket must use the Platform snapshot path")
+        uri = f"{match[1]}{snapshots[match[2]]}/"
+        with urlopen(uri, timeout=30) as response:
+            if response.geturl() != uri:
+                raise ValueError(f"Debian snapshot must name an exact archive import: {uri}")
+        sources.append({**source, "uri": uri})
     return {
         **profile,
-        "archiveSnapshot": snapshot,
-        "aptSources": [
-            {**source, "uri": source["uri"].replace(original, f"/{snapshot}/")}
-            for source in profile["aptSources"]
-        ],
+        "aptSources": sources,
     }
 
 
@@ -143,7 +150,8 @@ def main():
 
     target = policy["targetId"]
     platform_policy = (platform / "packages.json").read_bytes()
-    profile = build_profile(target_profile(json.loads(platform_policy), target), policy.get("archiveSnapshot"))
+    snapshots = policy.get("archiveSnapshots")
+    profile = build_profile(target_profile(json.loads(platform_policy), target), snapshots)
     platform_arg = profile["build"]["containerPlatform"]
     binaries = policy["binaryPackages"]
     ca_args, ca_bundle_sha256, ca_bundle_source = runner_ca_bundle()
@@ -200,6 +208,9 @@ def main():
                 "platformPolicySha256": hashlib.sha256(platform_policy).hexdigest(),
                 "sourceAssets": source_assets,
             }
+            if snapshots is not None:
+                del build_inputs["archiveSnapshot"]
+                build_inputs["archiveSnapshots"] = snapshots
             if assets:
                 stage(reports, "test data download and checksum verification")
                 download_assets(assets, temp / "test-assets")

@@ -1,7 +1,7 @@
 """Resolve and validate package PR build inputs without release policy."""
 
 import argparse
-from datetime import datetime
+from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
@@ -23,16 +23,21 @@ def validate_archive_asset(validate_source_asset, asset, package, version, *, di
     return asset
 
 
-def baseline_snapshot(profile, target):
-    if "archiveSnapshot" not in target:
+def baseline_snapshots(profile, target):
+    if "archiveSnapshots" not in target:
         return None
     if profile["distribution"] != "Debian" or target.get("status") != "ci-baseline":
-        raise ValueError("An archive snapshot override requires a Debian CI baseline target")
-    snapshot = target["archiveSnapshot"]
-    if not isinstance(snapshot, str) or not re.fullmatch(r"[0-9]{8}T[0-9]{6}Z", snapshot):
-        raise ValueError("Expected an immutable Debian archive snapshot timestamp")
-    datetime.strptime(snapshot, "%Y%m%dT%H%M%SZ")
-    return snapshot
+        raise ValueError("Archive snapshot overrides require a Debian CI baseline target")
+    snapshots = target["archiveSnapshots"]
+    if not isinstance(snapshots, dict) or set(snapshots) != {"debian", "debian-security"}:
+        raise ValueError("Pin both Debian main and security archive snapshots")
+    for snapshot in snapshots.values():
+        if not isinstance(snapshot, str) or not re.fullmatch(r"[0-9]{8}T[0-9]{6}Z", snapshot):
+            raise ValueError("Expected an immutable Debian archive snapshot timestamp")
+        when = datetime.strptime(snapshot, "%Y%m%dT%H%M%SZ").replace(tzinfo=timezone.utc)
+        if when >= datetime.now(timezone.utc):
+            raise ValueError("Debian archive snapshot timestamp must be in the past")
+    return snapshots
 
 
 def main():
@@ -119,7 +124,7 @@ def main():
                 raise ValueError("CI baseline recipes require schema 3 and cannot select patches or request release access")
             if schema == 3 and not security and not baseline_target:
                 raise ValueError("Targets without security patches must declare CI baseline status")
-            snapshot = baseline_snapshot(profile, target)
+            snapshots = baseline_snapshots(profile, target)
             if len(set(selected)) != len(selected):
                 raise ValueError("Duplicate selected patch")
             for patch_id in selected:
@@ -158,8 +163,8 @@ def main():
                 "baselineBinaryVersions": baseline_versions,
                 "descriptor": descriptor, "sourceFiles": assets,
             }
-            if snapshot is not None:
-                policies[target_id]["archiveSnapshot"] = snapshot
+            if snapshots is not None:
+                policies[target_id]["archiveSnapshots"] = snapshots
         except (KeyError, TypeError, ValueError, RuntimeError) as error:
             raise ValueError(f"{repository} / {target_id}: {error}") from error
 
