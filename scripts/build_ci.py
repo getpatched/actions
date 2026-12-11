@@ -11,7 +11,6 @@ import subprocess
 import sys
 import tarfile
 import tempfile
-from urllib.request import urlopen
 import uuid
 
 
@@ -89,7 +88,7 @@ def pinned_apt_sources(source_list):
     return base64.b64encode(source_list.encode()).decode()
 
 
-def build_profile(profile, snapshots):
+def build_profile(profile, snapshots, ca_bundle):
     if snapshots is None:
         return profile
     sources = []
@@ -101,9 +100,13 @@ def build_profile(profile, snapshots):
         if not match:
             raise ValueError("Every configured APT pocket must use the Platform snapshot path")
         uri = f"{match[1]}{snapshots[match[2]]}/"
-        with urlopen(uri, timeout=30) as response:
-            if response.geturl() != uri:
-                raise ValueError(f"Debian snapshot must name an exact archive import: {uri}")
+        probe = subprocess.run((
+            "curl", "--silent", "--show-error", "--head", "--proto", "=https", "--cacert", ca_bundle,
+            "--connect-timeout", "10", "--max-time", "25", "--retry", "2", "--retry-max-time", "50",
+            "--output", "/dev/null", "--write-out", "%{http_code}", uri,
+        ), check=True, capture_output=True, text=True)
+        if probe.stdout != "200":
+            raise ValueError(f"Debian snapshot must name an exact archive import: {uri} (HTTP {probe.stdout})")
         sources.append({**source, "uri": uri})
     return {
         **profile,
@@ -151,10 +154,13 @@ def main():
     target = policy["targetId"]
     platform_policy = (platform / "packages.json").read_bytes()
     snapshots = policy.get("archiveSnapshots")
-    profile = build_profile(target_profile(json.loads(platform_policy), target), snapshots)
+    ca_args, ca_bundle_sha256, ca_bundle_source = runner_ca_bundle()
+    if snapshots is not None:
+        stage(reports, "Debian vendor snapshot verification")
+    ca_bundle_path = ca_args[1].removeprefix("id=runner-ca,src=")
+    profile = build_profile(target_profile(json.loads(platform_policy), target), snapshots, ca_bundle_path)
     platform_arg = profile["build"]["containerPlatform"]
     binaries = policy["binaryPackages"]
-    ca_args, ca_bundle_sha256, ca_bundle_source = runner_ca_bundle()
     script_dir = Path(__file__).resolve().parent
     image = f"pkg-ci-{uuid.uuid4().hex[:12]}"
     job = image + "-build"

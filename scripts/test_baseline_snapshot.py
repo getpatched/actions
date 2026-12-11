@@ -21,26 +21,31 @@ class VendorSnapshotTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "both Debian"):
             baseline_snapshots("Debian", True, {"debian": SNAPSHOTS["debian"]})
 
-    @patch("build_ci.urlopen")
-    def test_rewrites_both_pockets_without_mutating_the_trusted_profile(self, open_url):
+    @patch("build_ci.subprocess.run")
+    def test_rewrites_both_pockets_without_mutating_the_trusted_profile(self, run):
         previous = "20260901T000000Z"
         profile = {"archiveSnapshot": previous, "baseImage": "pinned-debian-image", "aptSources": [
             {"uri": f"https://snapshot-fastly.debian.org/archive/debian/{previous}/", "suites": ["trixie"]},
             {"uri": f"https://snapshot-fastly.debian.org/archive/debian-security/{previous}/",
              "suites": ["trixie-security"]},
         ]}
-        self.assertIs(build_profile(profile, None), profile)
-        response = open_url.return_value.__enter__.return_value
+        self.assertIs(build_profile(profile, None, "/ca.pem"), profile)
+        run.assert_not_called()
+        run.return_value.stdout = "200"
         urls = [source["uri"].replace(previous, snapshot)
                 for source, snapshot in zip(profile["aptSources"], SNAPSHOTS.values())]
-        response.geturl.side_effect = urls
-        updated = build_profile(profile, SNAPSHOTS)
+        updated = build_profile(profile, SNAPSHOTS, "/ca.pem")
         self.assertEqual(updated["baseImage"], profile["baseImage"])
         for original, new, url in zip(profile["aptSources"], updated["aptSources"], urls):
             self.assertIn(previous, original["uri"])
             self.assertEqual(new, {**original, "uri": url})
+        for call, url in zip(run.call_args_list, urls):
+            command = call.args[0]
+            self.assertEqual(command[-1], url)
+            self.assertEqual(command[command.index("--cacert") + 1], "/ca.pem")
+            self.assertNotIn("--location", command)
         with self.assertRaisesRegex(ValueError, "Platform snapshot path"):
-            build_profile({**profile, "aptSources": [{"uri": "https://snapshot.debian.org/"}]}, SNAPSHOTS)
-        response.geturl.side_effect = [profile["aptSources"][0]["uri"]]
+            build_profile({**profile, "aptSources": [{"uri": "https://snapshot.debian.org/"}]}, SNAPSHOTS, "/ca.pem")
+        run.return_value.stdout = "302"
         with self.assertRaisesRegex(ValueError, "exact archive import"):
-            build_profile(profile, SNAPSHOTS)
+            build_profile(profile, SNAPSHOTS, "/ca.pem")
