@@ -142,7 +142,7 @@ jobs:
           if not inventory or hashlib.sha256(inventory).hexdigest() != record["toolchainInventorySha256"]:
               raise SystemExit("The required build toolchain inventory is missing or does not match its provenance")
           signature_evidence = (reports / "signature-verification.txt").read_text().splitlines()
-          if signature_evidence != ["Verified matching InRelease and Release.gpg signatures"]:
+          if signature_evidence != ["Verified matching InRelease and Release.gpg signatures and detached APT source retrieval"]:
               raise SystemExit("The required signed repository verification evidence is missing or invalid")
           source_evidence = (reports / "source-retrieval.txt").read_text().splitlines()
           expected = f"Verified source retrieval: {record['source']}={record['candidateVersion']}"

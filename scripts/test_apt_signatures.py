@@ -30,7 +30,7 @@ class AptSignatureTests(unittest.TestCase):
                                check=True, capture_output=True, env=environment)
 
                 def sign_detached():
-                    subprocess.run([*gpg, "--yes", "--detach-sign", "--output", str(root / "Release.gpg"),
+                    subprocess.run([*gpg, "--yes", "--armor", "--detach-sign", "--output", str(root / "Release.gpg"),
                                     str(release)], check=True, capture_output=True, env=environment)
 
                 def verify():

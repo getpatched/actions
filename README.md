@@ -8,7 +8,8 @@ environment. It also retrieves the complete matching source package in a separat
 clean client through the signed test repository and checks each downloaded file
 against the build output. The clean client verifies both APT signature formats
 against the disposable archive keyring and compares the authenticated Release
-bytes. The required build evidence includes the signature result and source
+bytes. It downloads the source using detached APT metadata with no InRelease
+available. The required build evidence includes the signature result and source
 hashes.
 Temporary signing keys and package files stay in the disposable build.
 Package-specific hooks live in the recipe repository.
