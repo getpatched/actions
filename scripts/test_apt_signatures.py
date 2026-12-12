@@ -60,11 +60,19 @@ class AptSignatureTests(unittest.TestCase):
                 self.assertEqual(result.returncode, 0, result.stderr.decode(errors="replace"))
                 valid_signature = (root / "Release.gpg").read_bytes()
                 (root / "Release.gpg").write_bytes(b"invalid")
-                self.assertNotEqual(verify().returncode, 0)
+                result = verify()
+                if trixie_image:
+                    self.assertEqual(result.returncode, 1, result.stderr.decode(errors="replace"))
+                else:
+                    self.assertNotEqual(result.returncode, 0)
                 (root / "Release.gpg").write_bytes(valid_signature)
                 release.write_text("Origin: Another CI release\n")
                 sign_detached()
-                self.assertNotEqual(verify().returncode, 0)
+                result = verify()
+                if trixie_image:
+                    self.assertEqual(result.returncode, 1, result.stderr.decode(errors="replace"))
+                else:
+                    self.assertNotEqual(result.returncode, 0)
             finally:
                 subprocess.run(["gpgconf", "--kill", "all"], env=environment, check=False,
                                capture_output=True)
