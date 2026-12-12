@@ -11,6 +11,8 @@ if command -v gpgv >/dev/null; then
   gpgv --keyring "$keyring" "$repository/Release.gpg" "$repository/Release"
 else
   sqv --keyring "$keyring" --output "$inline_release" --cleartext "$repository/InRelease"
+  # sqv drops the framing newline that gpgv retains in cleartext output.
+  printf '\n' >> "$inline_release"
   sqv --keyring "$keyring" --signature-file "$repository/Release.gpg" "$repository/Release"
 fi
 cmp "$inline_release" "$repository/Release"

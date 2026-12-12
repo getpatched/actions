@@ -7,8 +7,8 @@ and distro build tests enabled, then installs the exact binaries in a clean targ
 environment. It also retrieves the complete matching source package in a separate
 clean client through the signed test repository and checks each downloaded file
 against the build output. The clean client verifies both APT signature formats
-with the base system verifier against the disposable archive keyring. It compares the authenticated Release
-bytes. It downloads the source using detached APT metadata with no InRelease
+against the disposable archive keyring with the base system verifier. It
+compares the authenticated Release bytes. It downloads the source using detached APT metadata with no InRelease
 available. The required build evidence includes the signature result and source
 hashes.
 Temporary signing keys and package files stay in the disposable build.
