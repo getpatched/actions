@@ -49,7 +49,7 @@ class AptSignatureTests(unittest.TestCase):
                             "--mount", f"type=bind,source={root},target=/repository,readonly",
                             "--mount", f"type=bind,source={SCRIPT.resolve()},target=/verify,readonly",
                             trixie_image, "bash", "-ec",
-                            "! command -v gpgv; command -v sqv; bash /verify /repository",
+                            "if command -v gpgv; then exit 1; fi; command -v sqv; bash /verify /repository",
                         ]
                     else:
                         command = ["bash", str(SCRIPT), str(root)]
