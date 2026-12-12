@@ -18,13 +18,13 @@ RUN --mount=type=secret,id=runner-ca,target=/tmp/runner-ca,mode=0444,required=tr
     rm -f /etc/apt/sources.list.d/* /etc/apt/apt.conf.d/docker-clean; \
     printf '%s' "$APT_SOURCES_B64" | base64 -d > /etc/apt/sources.list; \
     getpatched_apt_update; \
-    if ! command -v gpgv >/dev/null; then \
-      getpatched_apt_retry -y install --no-install-recommends gpgv; \
-    fi; \
     for archive in /tmp/getpatched-apt-fallback/*.deb; do \
       [ -f "$archive" ] || continue; \
       cp "$archive" /var/cache/apt/archives/; \
     done; \
+    if ! command -v gpgv >/dev/null; then \
+      getpatched_apt_retry -y install --no-install-recommends gpgv; \
+    fi; \
     if [ -n "$BASELINE_REQUESTS" ]; then \
       getpatched_apt_retry --download-only -y \
         install --no-install-recommends $BASELINE_REQUESTS $SMOKE_DEPENDENCIES; \
