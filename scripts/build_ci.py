@@ -347,6 +347,7 @@ def main():
                 export_file(signer, f"/repository/{filename}", selected / filename, 2 * 1024 * 1024)
                 (selected / filename).chmod(0o644)
             export_file(signer, "/repository/Sources", source_repository / "Sources", 2 * 1024 * 1024)
+            shutil.copyfile(selected / "signed-apt.txt", reports / "signed-apt.txt")
             for filename in ("InRelease", "archive-keyring.gpg"):
                 shutil.copyfile(selected / filename, source_repository / filename)
             for path in source_repository.iterdir():
@@ -384,7 +385,6 @@ def main():
                 record_container_report(install, temp, reports, "stage", 128)
                 record_container_report(install, temp, reports, "autopkgtest-summary.txt", 64 * 1024)
                 record_container_report(install, temp, reports, "compatibility.txt", 4096)
-            shutil.copyfile(selected / "signed-apt.txt", reports / "signed-apt.txt")
             if args.paired_scan:
                 stage(reports, "paired vulnerability scans")
                 run_recipe("docker", "run", "--name", baseline, "--platform", platform_arg, *isolated,
