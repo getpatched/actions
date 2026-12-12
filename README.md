@@ -4,7 +4,11 @@
 
 Package CI builds the recipe's pinned distributor source with its selected patches
 and distro build tests enabled, then installs the exact binaries in a clean target
-environment. Package-specific hooks live in the recipe repository.
+environment. It also retrieves the complete matching source package in a separate
+clean client through the signed test repository and checks each downloaded file
+against the build output. The required build evidence includes source hashes.
+Temporary signing keys and package files stay in the disposable build.
+Package-specific hooks live in the recipe repository.
 
 Debian `ci-baseline` targets can add `ci/<target>/archive-snapshots.json`.
 Pin both `debian` and `debian-security` to exact archive import timestamps

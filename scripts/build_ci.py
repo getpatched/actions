@@ -2,6 +2,7 @@
 
 import argparse
 import base64
+from email.parser import Parser
 import hashlib
 import json
 from pathlib import Path
@@ -133,6 +134,45 @@ def collect_inventory(container, root, target):
     export_file(container, "/reports/dpkg-status", root / "var/lib/dpkg/status", 16 * 1024 * 1024)
 
 
+def prepare_source_repository(container, repository, originals, source_assets, package, version):
+    """Export only the generated descriptor and the exact archives it names."""
+    source_directory = repository / "source"
+    source_directory.mkdir(parents=True)
+    filename_version = version.split(":", 1)[-1]
+    stem = f"{package}_{filename_version}"
+    descriptor = source_directory / f"{stem}.dsc"
+    export_file(container, f"/reports/source/{descriptor.name}", descriptor, 16 * 1024 * 1024)
+    fields = Parser().parsestr(descriptor.read_text())
+    if fields["Source"] != package or fields["Version"] != version:
+        raise ValueError("Candidate source descriptor has the wrong package or version")
+    originals_by_name = {asset["name"]: asset for asset in source_assets}
+    seen = set()
+    packaging_archive = None
+    has_original = False
+    for line in (fields["Checksums-Sha256"] or "").splitlines():
+        if not line.strip():
+            continue
+        digest, size, name = line.split()
+        if not re.fullmatch(r"[0-9a-f]{64}", digest) or not size.isdecimal() or name in seen:
+            raise ValueError("Candidate source descriptor has an invalid SHA-256 entry")
+        seen.add(name)
+        asset = originals_by_name.get(name)
+        if asset and re.fullmatch(r"[a-zA-Z0-9+._~\-]+\.orig(?:-[a-zA-Z0-9-]+)?\.tar\.[a-z0-9]+(?:\.asc)?", name):
+            if (asset["sha256"], asset["bytes"]) != (digest, int(size)):
+                raise ValueError(f"Candidate source descriptor differs from the original pin for {name}")
+            (source_directory / name).hardlink_to(originals / name)
+            if not name.endswith(".asc"):
+                has_original = True
+        elif packaging_archive is None and re.fullmatch(re.escape(stem) + r"\.debian\.tar\.[a-z0-9]+", name):
+            packaging_archive = name
+            export_file(container, f"/reports/source/{name}", source_directory / name, 128 * 1024 * 1024)
+        else:
+            raise ValueError("Candidate source descriptor names an unexpected archive")
+    if not has_original or packaging_archive is None:
+        raise ValueError("Candidate source descriptor must name an original and a Debian packaging archive")
+    return source_directory
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for flag in ("platform", "recipe", "policy", "reports"):
@@ -168,6 +208,7 @@ def main():
     signer = image + "-signer"
     baseline = image + "-baseline"
     candidate_scan = image + "-candidate-scan"
+    source_client = image + "-source-client"
     stage(reports, "test configuration")
     for hook in ("upstream.sh", "smoke.sh", "compatibility.sh", "autopkgtest.sh"):
         relative = f"ci/{target}/{hook}"
@@ -293,14 +334,24 @@ def main():
                         continue
                 if len(list(selected.glob(f"{binary}_*.deb"))) != 1:
                     raise ValueError(f"Expected exactly one output for {binary}")
+            stage(reports, "source selection")
+            source_repository = temp / "source-repository"
+            source_directory = prepare_source_repository(job, source_repository, temp / "source", source_assets,
+                                                        policy["source"], policy["version"])
             stage(reports, "sign test APT repository")
             run_recipe("docker", "run", "--name", signer, "--platform", platform_arg, *isolated,
-                *mount(selected, "/candidate"),
+                *mount(selected, "/candidate"), *mount(source_directory, "/candidate-source"),
                 *mount(script_dir / "sign-test-repository.sh", "/sign-repository.sh"),
                 image, "bash", "/sign-repository.sh")
             for filename in ("Packages", "InRelease", "archive-keyring.gpg", "signed-apt.txt"):
                 export_file(signer, f"/repository/{filename}", selected / filename, 2 * 1024 * 1024)
                 (selected / filename).chmod(0o644)
+            export_file(signer, "/repository/Sources", source_repository / "Sources", 2 * 1024 * 1024)
+            for filename in ("InRelease", "archive-keyring.gpg"):
+                shutil.copyfile(selected / filename, source_repository / filename)
+            for path in source_repository.iterdir():
+                if path.is_file():
+                    path.chmod(0o644)
             baseline_requests = ([f"{binary}={version}" for binary, version
                                   in policy["baselineBinaryVersions"].items()] if args.paired_scan else [])
             stage(reports, "clean install dependency preparation")
@@ -314,6 +365,12 @@ def main():
                 "--build-arg", f"BASELINE_REQUESTS={' '.join(baseline_requests)}",
                 "-f", str(temp / "Dockerfile"), str(selected)),
                 profile, install_fallback, reports / "apt-fallback.json")
+            stage(reports, "signed source retrieval")
+            run_recipe("docker", "run", "--name", source_client, "--platform", platform_arg, *isolated,
+                *mount(source_repository, "/candidate"),
+                *mount(script_dir / "verify-test-source.sh", "/verify-test-source.sh"),
+                install, "bash", "/verify-test-source.sh", policy["source"], policy["version"])
+            export_file(source_client, "/reports/source-retrieval.txt", reports / "source-retrieval.txt", 64 * 1024)
             stage(reports, "clean install")
             try:
                 run_recipe("docker", "run", "--name", install, "--platform", platform_arg, *isolated,
@@ -350,7 +407,7 @@ def main():
             if not (recipe / f"ci/{target}/smoke.sh").is_file():
                 print(f"::warning::No ordinary-use smoke hook configured for {target}")
         finally:
-            docker_cleanup("rm", "-f", job, install, signer, baseline, candidate_scan)
+            docker_cleanup("rm", "-f", job, install, signer, baseline, candidate_scan, source_client)
             docker_cleanup("image", "rm", install, image)
 
 

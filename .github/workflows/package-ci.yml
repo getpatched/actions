@@ -140,6 +140,10 @@ jobs:
           inventory = (reports / "build-toolchain.tsv").read_bytes()
           if not inventory or hashlib.sha256(inventory).hexdigest() != record["toolchainInventorySha256"]:
               raise SystemExit("The required build toolchain inventory is missing or does not match its provenance")
+          source_evidence = (reports / "source-retrieval.txt").read_text().splitlines()
+          expected = f"Verified source retrieval: {record['source']}={record['candidateVersion']}"
+          if len(source_evidence) < 4 or source_evidence[0] != expected:
+              raise SystemExit("The required signed source retrieval evidence is missing or has the wrong identity")
           PY
       - name: Upload verified build inputs
         id: upload_build_evidence
@@ -150,6 +154,7 @@ jobs:
           path: |
             ${{ runner.temp }}/package-reports/build-inputs.json
             ${{ runner.temp }}/package-reports/build-toolchain.tsv
+            ${{ runner.temp }}/package-reports/source-retrieval.txt
           if-no-files-found: error
           retention-days: 30
       - name: Check source and dependency drift
@@ -172,7 +177,7 @@ jobs:
               'additional upstream tests') stage='additional upstream tests' ;;
               'test configuration') stage='test configuration' ;;
               'test data download and checksum verification') stage='test data download and checksum verification' ;;
-              'Debian vendor snapshot verification'|'source download and checksum verification'|'pinned build environment'|'start build container'|'binary selection'|'sign test APT repository'|'clean install dependency preparation'|'clean install'|'installed package smoke test'|'installed package compatibility'|'installed distro tests'|'paired vulnerability scans') stage="$(cat "$report")" ;;
+              'Debian vendor snapshot verification'|'source download and checksum verification'|'pinned build environment'|'start build container'|'binary selection'|'source packaging'|'source selection'|'sign test APT repository'|'signed source retrieval'|'clean install dependency preparation'|'clean install'|'installed package smoke test'|'installed package compatibility'|'installed distro tests'|'paired vulnerability scans') stage="$(cat "$report")" ;;
             esac
           fi
           if [[ "$DRIFT" == true ]]; then stage='source drift check'; fi
