@@ -2,16 +2,19 @@
 set -euo pipefail
 export LC_ALL=C.UTF-8
 export DEB_BUILD_OPTIONS='check parallel=1'
-mkdir -p /build /reports
+mkdir -p /build /reports/source
 echo "patch" > /reports/stage
 descriptors=(/originals/*.dsc)
 test "${#descriptors[@]}" -eq 1
 dpkg-source -x "${descriptors[0]}" /build/source
-cp /originals/*.orig.tar.* /build/
+cp /originals/*.orig*.tar.* /build/
 cd /build/source
 python3 /materialize-package.py --recipe /recipe --source /build/source --target "$1" \
   --policy /policy.json --provenance /policy.json --source-provenance /reports/source.json
 dpkg-source --before-build .
+echo "source packaging" > /reports/stage
+dpkg-source -b .
+cp /build/*.dsc /build/*.debian.tar.* /reports/source/
 echo "build and distro tests" > /reports/stage
 dpkg-buildpackage -b -us -uc -j1
 cp /build/*.buildinfo /reports/
