@@ -10,7 +10,7 @@ against the build output. The required build evidence includes source hashes.
 Temporary signing keys and package files stay in the disposable build.
 Package-specific hooks live in the recipe repository.
 
-Debian `ci-baseline` targets can add `ci/<target>/archive-snapshots.json`.
+Debian targets can pin Package CI archives in `ci/<target>/archive-snapshots.json`.
 Pin both `debian` and `debian-security` to exact archive import timestamps
 in that JSON object.
 Choose signed snapshots containing the exact vendor binaries for the pinned
@@ -18,8 +18,9 @@ source version. Package CI uses those snapshots during build, install, and
 paired scanning. Their `build-inputs.json` uses schema version 2 and records
 the two imports in `archiveSnapshots`. Other records continue to use schema
 version 1 with `archiveSnapshot`. The base image and repository scopes come
-from the Platform profile. Scheduled drift checks still read the live Debian
-indexes.
+from the Platform profile. These pins apply to Package CI. Production builds
+continue to use the archive snapshots in Platform's release policy. Scheduled
+drift checks still read the live Debian indexes.
 
 Ubuntu Snapshot package-object recovery
 ----------------------------------------
