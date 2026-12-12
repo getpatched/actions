@@ -239,9 +239,7 @@ exit 0
         self.assertIn('. /usr/local/bin/getpatched-apt-retry.sh', containerfile)
         self.assertIn("getpatched_apt_update;", containerfile)
         self.assertIn("GETPATCHED_APT_INDEX_FALLBACK_DIR", containerfile)
-        self.assertEqual(containerfile.count("getpatched_apt_retry "), 3)
-        self.assertLess(containerfile.index('cp "$archive" /var/cache/apt/archives/'),
-                        containerfile.index("getpatched_apt_retry -y install --no-install-recommends gpgv"))
+        self.assertEqual(containerfile.count("getpatched_apt_retry "), 2)
         self.assertIn('shutil.copyfile(script_dir / "apt-retry.sh", selected / "apt-retry.sh")', build_ci)
         self.assertIn(". /descriptors/apt-retry.sh", build_containerfile)
         self.assertIn("getpatched_apt_update;", build_containerfile)

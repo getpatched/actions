@@ -22,9 +22,6 @@ RUN --mount=type=secret,id=runner-ca,target=/tmp/runner-ca,mode=0444,required=tr
       [ -f "$archive" ] || continue; \
       cp "$archive" /var/cache/apt/archives/; \
     done; \
-    if ! command -v gpgv >/dev/null; then \
-      getpatched_apt_retry -y install --no-install-recommends gpgv; \
-    fi; \
     if [ -n "$BASELINE_REQUESTS" ]; then \
       getpatched_apt_retry --download-only -y \
         install --no-install-recommends $BASELINE_REQUESTS $SMOKE_DEPENDENCIES; \
