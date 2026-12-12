@@ -12,9 +12,18 @@ SCRIPT = Path(__file__).with_name("verify-test-signatures.sh")
 @unittest.skipUnless(shutil.which("gpg") and shutil.which("gpgv"), "requires GnuPG")
 class AptSignatureTests(unittest.TestCase):
     def test_requires_both_signatures_to_authenticate_identical_release_bytes(self):
+        self.check_signed_release()
+
+    @unittest.skipUnless(os.environ.get("GETPATCHED_TEST_TRIXIE_IMAGE"), "requires a pinned Trixie image")
+    def test_native_trixie_verifier_checks_identical_release_bytes(self):
+        self.check_signed_release(trixie_image=os.environ["GETPATCHED_TEST_TRIXIE_IMAGE"])
+
+    def check_signed_release(self, *, trixie_image=None):
         with tempfile.TemporaryDirectory() as work:
             root = Path(work)
-            key_home = root / "keys"
+            root = root / "repository"
+            root.mkdir()
+            key_home = root.parent / "keys"
             key_home.mkdir(mode=0o700)
             environment = dict(os.environ, GNUPGHOME=str(key_home))
             gpg = ["gpg", "--batch", "--no-options"]
@@ -34,18 +43,36 @@ class AptSignatureTests(unittest.TestCase):
                                     str(release)], check=True, capture_output=True, env=environment)
 
                 def verify():
-                    return subprocess.run(["bash", str(SCRIPT), str(root)], capture_output=True,
-                                          env=environment).returncode
+                    if trixie_image:
+                        command = [
+                            "docker", "run", "--rm", "--platform", "linux/amd64", "--network", "none",
+                            "--mount", f"type=bind,source={root},target=/repository,readonly",
+                            "--mount", f"type=bind,source={SCRIPT.resolve()},target=/verify,readonly",
+                            trixie_image, "bash", "-ec",
+                            "if command -v gpgv; then exit 1; fi; command -v sqv; bash /verify /repository",
+                        ]
+                    else:
+                        command = ["bash", str(SCRIPT), str(root)]
+                    return subprocess.run(command, capture_output=True, env=environment)
 
                 sign_detached()
-                self.assertEqual(verify(), 0)
+                result = verify()
+                self.assertEqual(result.returncode, 0, result.stderr.decode(errors="replace"))
                 valid_signature = (root / "Release.gpg").read_bytes()
                 (root / "Release.gpg").write_bytes(b"invalid")
-                self.assertNotEqual(verify(), 0)
+                result = verify()
+                if trixie_image:
+                    self.assertEqual(result.returncode, 1, result.stderr.decode(errors="replace"))
+                else:
+                    self.assertNotEqual(result.returncode, 0)
                 (root / "Release.gpg").write_bytes(valid_signature)
                 release.write_text("Origin: Another CI release\n")
                 sign_detached()
-                self.assertNotEqual(verify(), 0)
+                result = verify()
+                if trixie_image:
+                    self.assertEqual(result.returncode, 1, result.stderr.decode(errors="replace"))
+                else:
+                    self.assertNotEqual(result.returncode, 0)
             finally:
                 subprocess.run(["gpgconf", "--kill", "all"], env=environment, check=False,
                                capture_output=True)
