@@ -17,6 +17,8 @@ jobs:
         with:
           persist-credentials: false
       - name: Run shared tooling unit tests
+        env:
+          GETPATCHED_TEST_TRIXIE_IMAGE: debian:trixie@sha256:2dc419c6d7fe3dad0a2f9fd469c34cc90b0f9ba642d8fde837fe3d7d34a0e7f1
         run: python3 -m unittest discover -s scripts -p 'test_*.py'
       - name: Check Python and shell syntax
         run: |
