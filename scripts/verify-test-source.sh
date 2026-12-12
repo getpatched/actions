@@ -8,6 +8,7 @@ source_options=(
   -o Dir::Etc::sourcelist=sources.list.d/getpatched-test-source.list
   -o Dir::Etc::sourceparts=-
   -o Acquire::AllowInsecureRepositories=false
+  -o Acquire::Source-Symlinks=false
 )
 apt-get "${source_options[@]}" update
 source_dir=$(mktemp -d)
@@ -20,7 +21,10 @@ archives=(/candidate/source/*)
 downloads=(./*)
 test "${#archives[@]}" -eq "${#downloads[@]}"
 for archive in "${archives[@]}"; do
-  cmp "$archive" "${archive##*/}"
+  destination=${archive##*/}
+  test -f "$destination"
+  test ! -L "$destination"
+  cmp "$archive" "$destination"
 done
 {
   printf 'Verified source retrieval: %s\n' "$source_request"
