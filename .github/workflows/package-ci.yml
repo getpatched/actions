@@ -141,6 +141,9 @@ jobs:
           inventory = (reports / "build-toolchain.tsv").read_bytes()
           if not inventory or hashlib.sha256(inventory).hexdigest() != record["toolchainInventorySha256"]:
               raise SystemExit("The required build toolchain inventory is missing or does not match its provenance")
+          signature_evidence = (reports / "signature-verification.txt").read_text().splitlines()
+          if signature_evidence != ["Verified matching InRelease and Release.gpg signatures"]:
+              raise SystemExit("The required signed repository verification evidence is missing or invalid")
           source_evidence = (reports / "source-retrieval.txt").read_text().splitlines()
           expected = f"Verified source retrieval: {record['source']}={record['candidateVersion']}"
           if len(source_evidence) < 4 or source_evidence[0] != expected:
@@ -155,6 +158,7 @@ jobs:
           path: |
             ${{ runner.temp }}/package-reports/build-inputs.json
             ${{ runner.temp }}/package-reports/build-toolchain.tsv
+            ${{ runner.temp }}/package-reports/signature-verification.txt
             ${{ runner.temp }}/package-reports/source-retrieval.txt
           if-no-files-found: error
           retention-days: 30

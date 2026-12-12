@@ -343,12 +343,13 @@ def main():
                 *mount(selected, "/candidate"), *mount(source_directory, "/candidate-source"),
                 *mount(script_dir / "sign-test-repository.sh", "/sign-repository.sh"),
                 image, "bash", "/sign-repository.sh")
-            for filename in ("Packages", "InRelease", "archive-keyring.gpg", "signed-apt.txt"):
+            signed_metadata = ("InRelease", "Release", "Release.gpg", "archive-keyring.gpg")
+            for filename in ("Packages", *signed_metadata, "signed-apt.txt"):
                 export_file(signer, f"/repository/{filename}", selected / filename, 2 * 1024 * 1024)
                 (selected / filename).chmod(0o644)
             export_file(signer, "/repository/Sources", source_repository / "Sources", 2 * 1024 * 1024)
             shutil.copyfile(selected / "signed-apt.txt", reports / "signed-apt.txt")
-            for filename in ("InRelease", "archive-keyring.gpg"):
+            for filename in signed_metadata:
                 shutil.copyfile(selected / filename, source_repository / filename)
             for path in source_repository.iterdir():
                 if path.is_file():
@@ -370,8 +371,10 @@ def main():
             run_recipe("docker", "run", "--name", source_client, "--platform", platform_arg, *isolated,
                 *mount(source_repository, "/candidate"),
                 *mount(script_dir / "verify-test-source.sh", "/verify-test-source.sh"),
+                *mount(script_dir / "verify-test-signatures.sh", "/verify-test-signatures.sh"),
                 install, "bash", "/verify-test-source.sh", policy["source"], policy["version"])
             export_file(source_client, "/reports/source-retrieval.txt", reports / "source-retrieval.txt", 64 * 1024)
+            export_file(source_client, "/reports/signature-verification.txt", reports / "signature-verification.txt", 4096)
             stage(reports, "clean install")
             try:
                 run_recipe("docker", "run", "--name", install, "--platform", platform_arg, *isolated,

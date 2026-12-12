@@ -22,7 +22,8 @@ gpg --batch --passphrase '' --quick-generate-key 'GetPatched CI test repository'
 gpg --batch --export > archive-keyring.gpg
 test -s archive-keyring.gpg
 gpg --batch --yes --clearsign --output InRelease Release
+gpg --batch --yes --detach-sign --output Release.gpg Release
 {
   gpg --batch --with-colons --fingerprint | awk -F: '$1 == "fpr" {print "Test signing fingerprint: " $10; exit}'
-  sha256sum InRelease Packages Sources ./*.deb source/*
+  sha256sum InRelease Release Release.gpg Packages Sources ./*.deb source/*
 } > signed-apt.txt

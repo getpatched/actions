@@ -2,6 +2,8 @@
 set -euo pipefail
 source_request="$1=$2"
 mkdir -p /reports
+bash /verify-test-signatures.sh /candidate
+printf '%s\n' 'Verified matching InRelease and Release.gpg signatures' > /reports/signature-verification.txt
 printf '%s\n' 'deb-src [signed-by=/candidate/archive-keyring.gpg] file:/candidate ./' \
   > /etc/apt/sources.list.d/getpatched-test-source.list
 source_options=(
