@@ -2,24 +2,22 @@ import unittest
 from unittest.mock import patch
 
 from build_ci import build_profile
-from recipe_ci import baseline_snapshots
+from recipe_ci import debian_archive_snapshots
 
 
 SNAPSHOTS = {"debian": "20261030T000000Z", "debian-security": "20261029T000000Z"}
 
 
 class VendorSnapshotTests(unittest.TestCase):
-    def test_only_debian_baseline_targets_can_select_a_snapshot(self):
-        self.assertEqual(baseline_snapshots("Debian", True, SNAPSHOTS), SNAPSHOTS)
+    def test_only_debian_targets_can_select_a_snapshot(self):
+        self.assertEqual(debian_archive_snapshots("Debian", SNAPSHOTS), SNAPSHOTS)
         with self.assertRaises(ValueError):
-            baseline_snapshots("Ubuntu", True, SNAPSHOTS)
-        with self.assertRaises(ValueError):
-            baseline_snapshots("Debian", False, SNAPSHOTS)
+            debian_archive_snapshots("Ubuntu", SNAPSHOTS)
         for invalid in (None, "20261311T175413Z", "20261211T175413Z/extra", "20991231T235959Z"):
             with self.subTest(invalid=invalid), self.assertRaises(ValueError):
-                baseline_snapshots("Debian", True, {**SNAPSHOTS, "debian": invalid})
+                debian_archive_snapshots("Debian", {**SNAPSHOTS, "debian": invalid})
         with self.assertRaisesRegex(ValueError, "both Debian"):
-            baseline_snapshots("Debian", True, {"debian": SNAPSHOTS["debian"]})
+            debian_archive_snapshots("Debian", {"debian": SNAPSHOTS["debian"]})
 
     @patch("build_ci.subprocess.run")
     def test_rewrites_both_pockets_without_mutating_the_trusted_profile(self, run):
