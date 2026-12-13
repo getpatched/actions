@@ -35,7 +35,8 @@ if [[ -f "$config" || -f "$hook" ]]; then
     bash "$hook"
   fi
 else
-  echo "No additional upstream suite configured"
+  test -s "/recipe/ci/$1/native-tests.json"
+  echo "Require positive native test counts from the distribution build"
 fi
 mkdir -p /reports/debs
 cp /build/*.deb /reports/debs/

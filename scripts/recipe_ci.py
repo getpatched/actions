@@ -8,6 +8,8 @@ from pathlib import Path
 import re
 import sys
 
+from suite_policy import plan
+
 
 def validate_archive_asset(validate_source_asset, asset, package, version, *, distribution, descriptor=False):
     validated_asset = asset
@@ -84,6 +86,7 @@ def main():
             target = load_json(recipe_path(root, ref["file"])) if schema == 3 else ref
             if target["id"] != target_id or (schema == 3 and target["schemaVersion"] != 2):
                 raise ValueError("Target file does not match the manifest entry")
+            plan(root, target_id, recipe_path)
             base = target["base"]
             fields = {"distribution": "distribution", "architecture": "architecture",
                       "codename": "codename", "release": "releaseVersion"}
@@ -129,6 +132,15 @@ def main():
                 raise ValueError("Duplicate selected patch")
             for patch_id in selected:
                 patch = patches[patch_id]
+                tests = patch.get("tests")
+                if not isinstance(tests, list) or not tests:
+                    raise ValueError(f"Missing regression tests for {patch_id}")
+                for test in tests:
+                    if not isinstance(test, dict) or not all(isinstance(test.get(k), str) and test[k].strip()
+                                                           for k in ("id", "runner")):
+                        raise ValueError(f"Invalid regression test for {patch_id}")
+                    for fixture in test.get("fixtures", []):
+                        validate_hash_file(root, fixture["path"], fixture["sha256"])
                 filename = patch["file"]
                 if Path(filename).name != filename or not filename.endswith(".patch"):
                     raise ValueError(f"Invalid filename for patch {patch_id}")

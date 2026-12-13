@@ -92,3 +92,38 @@ extract the required data into a writable build directory and must check that th
 actually execute. A download or checksum failure fails CI with its own stage.
 The uploaded `test-assets.json` report records the verified pins; it does not
 claim that a suite ran or passed.
+
+## Required test evidence
+
+Each target needs nonempty `smoke.sh` and `compatibility.sh` hooks under
+`ci/<target>/`. Run the installed application on ordinary input and separately
+verify a dependent program, API or file format. Both run in the clean client.
+The client rechecks exact versions and dpkg health after each hook. Keep
+`paired_scan: true` on builds. A drift run supplies no build evidence.
+
+Select one upstream evidence source per target, including CI baselines.
+
+* `native-tests.json` can use `{"format":"ctest","minimum":1}` when the distro
+  already runs the upstream tests. Other supported formats are `automake`,
+  `openssh` and `fate`. Set the minimum from the reviewed build log. Counts
+  refer to CTest entries, Automake passes, unit assertions or FATE invocations.
+* `upstream-tests.json` runs the declared commands after the distro build.
+  Each must check its own case count or assertions. JUnit counts commands.
+* `upstream.sh` must produce a nonempty `/reports/upstream-junit.xml` with
+  consistent test counts and no errors, failures, disabled or skipped cases.
+
+The workflow checks recognized failure and skip summaries in build and installed
+output even when an upstream harness exits zero. Log formats differ. Verify the
+parser against the package's real logs and add a focused test before adopting
+another harness. Use package-specific assertions for omissions it cannot detect.
+Never suppress a failed test. For a genuine native skip, document the exact
+case, reason and alternative coverage in a shared Actions PR. Independent
+approval is required before merging a record in `scripts/approved-skips.json`
+with `source`, `targetId`, exact candidate `version`, `lineSha256` of the
+trimmed output line without its newline or ANSI color codes, `reason`, `review`
+(the PR URL) and an ISO `expires` date. No exceptions ship by default.
+Ignored failures and JUnit skips cannot be approved by this mechanism.
+
+The required artifact includes `test-evidence.json` and `installed-tests.txt`.
+These describe package functionality. Platform separately tests security
+regressions on installed baseline and candidate images before release.

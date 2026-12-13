@@ -1,0 +1,120 @@
+"""Evidence requirements for GetPatched Package CI. Never execute recipe code on the runner."""
+from datetime import date
+import hashlib
+import json
+from pathlib import Path
+import re
+import xml.etree.ElementTree as ET
+
+from upstream_tests import load_suites
+
+# Native-only recipes select a bounded parser instead of supplying arbitrary regexes.
+NATIVE = {
+    "ctest": r"^100% tests passed, 0 tests failed out of ([1-9]\d*)\s*$",
+    "automake": r"^# PASS:\s+([1-9]\d*)\s*$",
+    "openssh": r"^test_\w+: .*? ([1-9]\d*) tests ok\s*$",
+    "fate": r"^TEST\s+(\S+)\s*$",
+}
+FAILURE = re.compile(
+    r"^(?:FAIL-IGNORED\b|IGNORED: failed tests:|The following tests FAILED:|FAIL! +:|"
+    r"(?:FAIL|XPASS):\s+\S+|not ok\s+\d+|# (?:FAIL|XPASS|ERROR):\s+[1-9]|"
+    r"\d+% tests passed, [1-9]\d* tests failed|Fail:\s+[1-9]|"
+    r"Totals: \d+ passed, [1-9]\d* failed|No tests were found!!!|"
+    r"(?:=+\s+)?(?:\d+ passed, )?[1-9]\d* (?:failed|errors?)\b)"
+)
+SKIP = re.compile(
+    r"^(?:# (?:SKIP|XFAIL):\s+[1-9]|(?:SKIP|XFAIL):\s+|Skipped:\s+[1-9]|"
+    r"test \d+ SKIPPED:|TESTINFO: [1-9]\d* tests were skipped|"
+    r"\[ *SKIPPED *\]|.*\*\*\*(?:Skipped|Not Run)|"
+    r"Totals: .* [1-9]\d* skipped|(?:=+\s+)?(?:\d+ passed, )?[1-9]\d* (?:skipped|xfailed)\b|"
+    r"ok \d+ .*#\s*(?:SKIP|TODO)\b)"
+)
+
+
+def plan(root, target, recipe_path):
+    folder = f"ci/{target}"
+    for path in ("ci", folder):
+        recipe_path(root, path, directory=True)
+    for name in ("smoke.sh", "compatibility.sh"):
+        script = recipe_path(root, f"{folder}/{name}").read_text()
+        commands = [s.strip() for s in script.splitlines() if s.strip() and not s.lstrip().startswith("#")]
+        if not any(not re.fullmatch(r"(?:set .+|true|:|exit 0|echo .*|printf .*)", cmd) for cmd in commands):
+            raise ValueError(f"Empty {name}")
+    choices = [name for name in ("upstream-tests.json", "upstream.sh", "native-tests.json")
+               if (root / folder / name).exists() or (root / folder / name).is_symlink()]
+    if len(choices) != 1:
+        raise ValueError("Select exactly one upstream suite or native test summary")
+    path = recipe_path(root, f"{folder}/{choices[0]}")
+    if path.name == "native-tests.json":
+        record = json.loads(path.read_text())
+        if (not isinstance(record, dict) or set(record) != {"format", "minimum"}
+                or record["format"] not in NATIVE or type(record["minimum"]) is not int
+                or record["minimum"] < 1):
+            raise ValueError("Expected a supported native format and positive minimum")
+        return record
+    if path.name == "upstream-tests.json":
+        return {"format": "junit", "minimum": len(load_suites(path))}
+    if not path.read_text().strip():
+        raise ValueError("Empty upstream.sh")
+    return {"format": "junit", "minimum": 1}
+
+
+def junit_cases(path):
+    if path.stat().st_size > 2 * 1024 * 1024:
+        raise ValueError("Oversize JUnit")
+    root = ET.parse(path).getroot()
+    if root.tag not in ("testsuite", "testsuites"):
+        raise ValueError("Expected JUnit")
+    if root.tag == "testsuites" and not root.findall("testsuite"):
+        raise ValueError("Missing suites")
+    for item in root.iter():
+        if item.tag in ("error", "failure", "skipped") or item.get("status") in ("notrun", "disabled", "skipped"):
+            raise ValueError(f"JUnit reported {item.tag}")
+        if item.tag in ("testsuite", "testsuites"):
+            if any(int(item.get(key, "0")) != 0 for key in ("errors", "failures", "skipped", "disabled")):
+                raise ValueError("JUnit reported incomplete or failed tests")
+            if (("tests" in item.attrib or item.tag == "testsuite")
+                    and int(item.get("tests", "-1")) != len(list(item.iter("testcase")))):
+                raise ValueError("Inconsistent JUnit count")
+    return len(list(root.iter("testcase")))
+
+
+class Evidence:
+    def __init__(self, policy, selected, approvals=None):
+        self.selected = selected
+        self.identity = {k: policy[k] for k in ("source", "targetId", "version")}
+        self.approvals = approvals if approvals is not None else json.loads(
+            Path(__file__).with_name("approved-skips.json").read_text())
+        self.native = 0
+        self.errors = []
+        self.skips = set()
+
+    def observe(self, text):
+        line = re.sub(r"\x1b\[[0-9;]*m", "", text).strip()
+        fmt = self.selected["format"]
+        if fmt in NATIVE and (match := re.fullmatch(NATIVE[fmt], line)):
+            self.native += 1 if fmt == "fate" else int(match[1])
+        if FAILURE.match(line) or re.match(r"^TESTDONE: (\d+) tests out of (?!\1 )\d+ reported OK", line):
+            if len(self.errors) < 10:
+                self.errors.append(line[:200])
+        elif SKIP.match(line):
+            digest = hashlib.sha256(line.encode()).hexdigest()
+            for item in self.approvals:
+                if (all(item.get(k) == v for k, v in self.identity.items())
+                        and item.get("lineSha256") == digest and item.get("reason", "").strip()
+                        and re.fullmatch(r"https://github.com/getpatched/actions/pull/[1-9]\d*", item.get("review", ""))
+                        and date.fromisoformat(item["expires"]) >= date.today()):
+                    self.skips.add(digest)
+                    break
+            else:
+                if len(self.errors) < 10:
+                    self.errors.append(f"Unapproved skip {digest}: {line[:160]}")
+
+    def verify(self, reports):
+        if self.errors:
+            raise ValueError("Test evidence rejected: " + repr(self.errors))
+        count = (junit_cases(reports / "upstream-junit.xml")
+                 if self.selected["format"] == "junit" else self.native)
+        if count < self.selected["minimum"]:
+            raise ValueError(f"Insufficient upstream test evidence: {count} for {self.selected}")
+        return {**self.identity, **self.selected, "observed": count, "approvedSkips": sorted(self.skips)}
