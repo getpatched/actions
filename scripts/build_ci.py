@@ -15,6 +15,7 @@ import tempfile
 import uuid
 
 import case_matrix
+import applicability
 from suite_policy import Evidence, build_user, distro_results, plan
 
 
@@ -240,8 +241,13 @@ def main():
     evidence = Evidence(policy, plan(recipe, target, recipe_path))
     account = build_user(recipe, target, recipe_path)
     comparison = None
+    options = case_matrix.load(recipe, target, recipe_path)
+    rules = applicability.load(policy, options)
+    if rules and args.compare_profile is None:
+        evidence.harness = applicability.Harness(
+            [(name, rules["profiles"][name]) for name in ("native-openssl", "native-gnutls")],
+            rules["inventorySha256"])
     if args.compare_profile is not None:
-        options = case_matrix.load(recipe, target, recipe_path)
         comparison, = (item for item in options if item["name"] == args.compare_profile)
         if args.paired_scan:
             raise ValueError("Source comparisons cannot replace package scans")
@@ -334,6 +340,10 @@ def main():
                 def execute(phase, destination):
                     container = job + "-" + phase
                     observed = Evidence(policy, {"format": "junit", "minimum": 1}, approvals=[])
+                    if rules:
+                        name = comparison["name"]
+                        observed.harness = applicability.Harness([(name, rules["profiles"][name])],
+                                                                rules["inventorySha256"])
                     try:
                         try:
                             run_recipe("docker", "run", "--name", container, "--platform", platform_arg,
@@ -352,7 +362,7 @@ def main():
                     finally:
                         docker_cleanup("rm", "-f", container)
 
-                case_matrix.run_pair(comparison, build_inputs, reports, execute)
+                case_matrix.run_pair(comparison, build_inputs, reports, execute, rules)
                 return
             stage(reports, "start build container")
             try:
@@ -370,6 +380,8 @@ def main():
                 record_container_report(job, temp, reports, "upstream-junit.xml", 2 * 1024 * 1024)
             stage(reports, "upstream test evidence")
             result = evidence.verify(reports)
+            if evidence.harness:
+                result["nativeApplicability"] = evidence.harness.finish()
             stage(reports, "binary selection")
             selected = temp / "install"
             selected.mkdir()

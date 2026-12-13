@@ -1,5 +1,6 @@
 """Supplemental source comparisons. Never create candidate or release evidence here."""
 import json
+from applicability import check_cases
 import os
 import re
 import subprocess
@@ -87,7 +88,7 @@ def compare(base, patched):
                 and before == after == left.keys() == right.keys())
 
 
-def run_pair(profile, inputs, reports, execute):
+def run_pair(profile, inputs, reports, execute, rules=None):
     results = []
     for phase in ("baseline", "patched"):
         path = reports / f"{phase}.tsv"
@@ -104,6 +105,16 @@ def run_pair(profile, inputs, reports, execute):
             result["errors"].append("runner failed or failed evidence check")
         results.append(result)
     report = compare(*results)
+    if rules:
+        groups = rules["profiles"][profile["name"]]
+        for result in results:
+            try:
+                check_cases(result["cases"], groups, rules["inventorySha256"])
+            except ValueError as exc:
+                result["errors"].append(str(exc))
+        report["passed"] = (not report["inventoryChanges"] and not report["lostPasses"]
+                            and all(not result["errors"] for result in results))
+        report["reviewedExclusions"] = groups
     report.update(schemaVersion=1, profile=profile, inputs=inputs, scope="supplemental source tests only")
     (reports / "coverage.json").write_text(json.dumps(report, sort_keys=True) + "\n")
     rows = [f"### Supplemental source tests for {profile['name']}", "",

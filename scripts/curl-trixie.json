@@ -1,0 +1,160 @@
+{
+  "baseVersion": "8.14.1-2+deb13u7",
+  "candidateVersion": "8.14.1-2+deb13u7+getpatched1",
+  "descriptorSha256": "a559b829ff852b2ee1ac0e448b5d9c18e0f94875bc820d037609d4d807ac6f57",
+  "inventorySha256": "442e20f5eef3f229814b28b66ba8372d3cdf0621799d2715c404aa4cffac3a1c",
+  "review": "https://github.com/getpatched/actions/pull/26",
+  "expires": "2027-03-13",
+  "matrix": [
+    {
+      "name": "openssl",
+      "features": [
+        "openssl",
+        "http3"
+      ],
+      "minimum": 1850
+    },
+    {
+      "name": "gnutls",
+      "features": [
+        "gnutls",
+        "http3"
+      ],
+      "minimum": 1850
+    },
+    {
+      "name": "direct-ipv4",
+      "features": [
+        "openssl",
+        "no-proxy",
+        "ipv4-only",
+        "no-idn"
+      ],
+      "minimum": 1850
+    },
+    {
+      "name": "debug-memory",
+      "features": [
+        "openssl",
+        "http3",
+        "debug",
+        "track-memory",
+        "sync-resolver"
+      ],
+      "minimum": 1850
+    }
+  ],
+  "rationale": {
+    "curl lacks ld_preload support": "runtests.pl explicitly disables LD_PRELOAD for debug builds. Run both cases on non-debug builds.",
+    "curl lacks threaded-resolver support": "The synchronous resolver in debug-memory is mutually exclusive with the threaded resolver. Other profiles cover threaded behavior.",
+    "curl lacks TLS-SRP support": "Debian libgnutls30t64 3.8.9-3+deb13u4 exports the ABI but allocation returns GNUTLS_E_UNIMPLEMENTED_FEATURE. Require the exact client probe and all four passes on OpenSSL.",
+    "configured as DISABLED": "Unconditional entries in tests/data/DISABLED in the pinned curl source. Recheck upstream on every source change.",
+    "curl lacks Debug support": "Requires --enable-debug. The debug-memory profile enables debug assertions.",
+    "curl lacks Schannel support": "The Microsoft Schannel TLS backend is unavailable on Debian Linux.",
+    "curl lacks OpenSSL support": "OpenSSL-specific cases run on OpenSSL builds. GnuTLS has a different API.",
+    "curl lacks TrackMemory support": "The debug-memory build enables curl allocation tracking.",
+    "curl lacks ECH support": "None of these pinned TLS builds advertise encrypted client hello. No ECH coverage claimed.",
+    "curl lacks Unicode support": "These tests target the Windows Unicode API, unavailable on Debian Linux.",
+    "curl lacks override-dns support": "src/curlinfo.c requires CURLDEBUG with c-ares or a fake resolver. The debug-memory build exercises the synchronous resolver.",
+    "curl has IDN support": "Negative IDN behavior is exercised on direct-ipv4, built without libidn2.",
+    "curl has IPv6 support": "IPv4-only behavior is exercised on direct-ipv4.",
+    "curl has proxy support": "Direct connections without proxy support are exercised on direct-ipv4.",
+    "curl has threaded-resolver support": "The debug-memory build selects the synchronous resolver.",
+    "curl lacks proxy support": "The direct-ipv4 build disables proxy support. Proxy-enabled builds must include test 445.",
+    "curl lacks IPv6 support": "The direct-ipv4 build disables IPv6. Dual-stack builds exercise applicable IPv6 cases.",
+    "curl lacks IDN support": "The direct-ipv4 build omits libidn2. Other profiles cover IDN.",
+    "curl lacks http/3 support": "This profile lacks the HTTP/3 client backend. HTTP/3 profiles must also run a working nghttpx server.",
+    "openssl engine not supported": "Test 307 requires the legacy openssl engine. The pinned Debian engine set provides afalg, loader_attic and padlock only.",
+    "CURLOPT_CAINFO_BLOB is not supported": "The pinned GnuTLS backend lacks in-memory CA support for test 678. Require it on OpenSSL."
+  },
+  "profiles": {
+    "native-openssl": {
+      "curl lacks Debug support": [159, 356, 358, 359, 363, 412, 413, 437, 438, 439, 446, 447, 472, 644, 687, 688, 780, 781, 782, 783, 823, 832, 835, 869, 878, 881, 907, 934, 937, 970, 972, 1100, 1294, 1295, 1425, 1426, 1647, 1662, 1908, 1933, 1934, 1935, 1936, 1937, 1938, 1955, 1956, 1957, 1958, 1959, 1970, 1971, 1972, 1973, 1974, 1975, 1976, 1978, 2100, 2101, 2300, 2301, 2302, 2303, 2304, 2400, 2401, 2406, 2501, 2600, 2700, 2701, 2702, 2703, 2704, 2705, 2706, 2707, 2708, 2709, 2710, 2711, 2712, 2713, 2714, 2715, 2716, 2717, 2718, 2719, 2720, 2721, 2722, 2723],
+      "configured as DISABLED": [323, 594, 836, 882, 938, 1182, 1184, 1209, 1211, 1307, 1316, 1512, 1801, 2043],
+      "curl lacks Schannel support": [2033, 2070, 2079, 2087, 3023, 3024],
+      "curl has IDN support": [959, 960, 961],
+      "curl lacks TrackMemory support": [96, 558, 1330],
+      "curl lacks ECH support": [4000, 4001],
+      "curl has IPv6 support": [1454],
+      "curl has proxy support": [375],
+      "curl has threaded-resolver support": [506],
+      "curl lacks override-dns support": [2102],
+      "curl lacks Unicode support": [1703],
+      "openssl engine not supported": [307]
+    },
+    "native-gnutls": {
+      "curl lacks Debug support": [159, 356, 358, 359, 363, 412, 413, 437, 438, 439, 446, 447, 472, 644, 687, 688, 780, 781, 782, 783, 823, 832, 835, 869, 878, 881, 907, 934, 937, 970, 972, 1100, 1294, 1295, 1425, 1426, 1647, 1662, 1908, 1933, 1934, 1935, 1936, 1937, 1938, 1955, 1956, 1957, 1958, 1959, 1970, 1971, 1972, 1973, 1974, 1975, 1976, 1978, 2100, 2101, 2300, 2301, 2302, 2303, 2304, 2400, 2401, 2406, 2501, 2600, 2700, 2701, 2702, 2703, 2704, 2705, 2706, 2707, 2708, 2709, 2710, 2711, 2712, 2713, 2714, 2715, 2716, 2717, 2718, 2719, 2720, 2721, 2722, 2723],
+      "configured as DISABLED": [323, 594, 836, 882, 938, 1182, 1184, 1209, 1211, 1307, 1316, 1512, 1801, 2043],
+      "curl lacks Schannel support": [2033, 2070, 2079, 2087, 3023, 3024],
+      "curl has IDN support": [959, 960, 961],
+      "curl lacks OpenSSL support": [307, 308, 3207],
+      "curl lacks TrackMemory support": [96, 558, 1330],
+      "curl lacks ECH support": [4000, 4001],
+      "curl has IPv6 support": [1454],
+      "curl has proxy support": [375],
+      "curl has threaded-resolver support": [506],
+      "curl lacks override-dns support": [2102],
+      "curl lacks Unicode support": [1703],
+      "CURLOPT_CAINFO_BLOB is not supported": [678],
+      "curl lacks TLS-SRP support": [320, 321, 322, 324]
+    },
+    "openssl": {
+      "curl lacks Debug support": [159, 356, 358, 359, 363, 412, 413, 437, 438, 439, 446, 447, 472, 644, 687, 688, 780, 781, 782, 783, 823, 832, 835, 869, 878, 881, 907, 934, 937, 970, 972, 1100, 1294, 1295, 1425, 1426, 1647, 1662, 1908, 1933, 1934, 1935, 1936, 1937, 1938, 1955, 1956, 1957, 1958, 1959, 1970, 1971, 1972, 1973, 1974, 1975, 1976, 1978, 2100, 2101, 2300, 2301, 2302, 2303, 2304, 2400, 2401, 2406, 2501, 2600, 2700, 2701, 2702, 2703, 2704, 2705, 2706, 2707, 2708, 2709, 2710, 2711, 2712, 2713, 2714, 2715, 2716, 2717, 2718, 2719, 2720, 2721, 2722, 2723],
+      "configured as DISABLED": [323, 594, 836, 882, 938, 1182, 1184, 1209, 1211, 1307, 1316, 1512, 1801, 2043],
+      "curl lacks Schannel support": [2033, 2070, 2079, 2087, 3023, 3024],
+      "curl has IDN support": [959, 960, 961],
+      "curl lacks TrackMemory support": [96, 558, 1330],
+      "curl lacks ECH support": [4000, 4001],
+      "curl has IPv6 support": [1454],
+      "curl has proxy support": [375],
+      "curl has threaded-resolver support": [506],
+      "curl lacks override-dns support": [2102],
+      "curl lacks Unicode support": [1703],
+      "openssl engine not supported": [307]
+    },
+    "gnutls": {
+      "curl lacks Debug support": [159, 356, 358, 359, 363, 412, 413, 437, 438, 439, 446, 447, 472, 644, 687, 688, 780, 781, 782, 783, 823, 832, 835, 869, 878, 881, 907, 934, 937, 970, 972, 1100, 1294, 1295, 1425, 1426, 1647, 1662, 1908, 1933, 1934, 1935, 1936, 1937, 1938, 1955, 1956, 1957, 1958, 1959, 1970, 1971, 1972, 1973, 1974, 1975, 1976, 1978, 2100, 2101, 2300, 2301, 2302, 2303, 2304, 2400, 2401, 2406, 2501, 2600, 2700, 2701, 2702, 2703, 2704, 2705, 2706, 2707, 2708, 2709, 2710, 2711, 2712, 2713, 2714, 2715, 2716, 2717, 2718, 2719, 2720, 2721, 2722, 2723],
+      "configured as DISABLED": [323, 594, 836, 882, 938, 1182, 1184, 1209, 1211, 1307, 1316, 1512, 1801, 2043],
+      "curl lacks Schannel support": [2033, 2070, 2079, 2087, 3023, 3024],
+      "curl has IDN support": [959, 960, 961],
+      "curl lacks OpenSSL support": [307, 308, 3207],
+      "curl lacks TrackMemory support": [96, 558, 1330],
+      "curl lacks ECH support": [4000, 4001],
+      "curl has IPv6 support": [1454],
+      "curl has proxy support": [375],
+      "curl has threaded-resolver support": [506],
+      "curl lacks override-dns support": [2102],
+      "curl lacks Unicode support": [1703],
+      "CURLOPT_CAINFO_BLOB is not supported": [678],
+      "curl lacks TLS-SRP support": [320, 321, 322, 324]
+    },
+    "direct-ipv4": {
+      "curl lacks proxy support": [5, 16, 43, 63, 79, 80, 81, 82, 83, 84, 85, 93, 94, 95, 162, 167, 168, 169, 170, 171, 179, 183, 184, 185, 206, 208, 209, 213, 217, 219, 233, 234, 239, 243, 256, 257, 258, 259, 264, 265, 275, 278, 279, 287, 299, 302, 317, 318, 330, 331, 335, 346, 372, 373, 374, 424, 440, 441, 445, 446, 478, 479, 486, 493, 503, 504, 523, 536, 540, 547, 548, 549, 550, 551, 552, 555, 561, 563, 564, 590, 659, 662, 663, 675, 700, 701, 702, 703, 704, 705, 706, 707, 708, 709, 710, 711, 712, 713, 714, 715, 716, 717, 718, 720, 721, 728, 729, 742, 744, 749, 750, 780, 781, 782, 783, 898, 974, 976, 977, 998, 999, 1001, 1002, 1004, 1008, 1021, 1059, 1060, 1061, 1077, 1078, 1087, 1088, 1092, 1097, 1098, 1104, 1106, 1136, 1141, 1142, 1150, 1178, 1180, 1181, 1183, 1212, 1213, 1214, 1215, 1216, 1218, 1228, 1232, 1241, 1244, 1246, 1248, 1249, 1252, 1253, 1254, 1256, 1257, 1287, 1288, 1297, 1314, 1319, 1320, 1321, 1329, 1331, 1415, 1421, 1428, 1447, 1455, 1467, 1468, 1470, 1476, 1481, 1509, 1525, 1526, 1527, 1528, 1529, 1588, 1613, 1614, 1630, 1631, 1632, 1647, 1904, 1939, 1941, 1945, 2006, 2009, 2010, 2011, 2050, 2055, 2058, 2059, 2060, 2309, 2506, 3028, 3103, 3104, 3201],
+      "curl lacks Debug support": [159, 356, 358, 359, 363, 412, 413, 437, 438, 439, 447, 472, 644, 687, 688, 823, 832, 835, 869, 878, 881, 907, 934, 937, 970, 972, 1100, 1294, 1295, 1425, 1426, 1662, 1908, 1933, 1934, 1935, 1936, 1937, 1938, 1955, 1956, 1957, 1958, 1959, 1970, 1971, 1972, 1973, 1974, 1975, 1976, 1978, 2100, 2101, 2300, 2301, 2302, 2303, 2304, 2400, 2401, 2406, 2501, 2600, 2700, 2701, 2702, 2703, 2704, 2705, 2706, 2707, 2708, 2709, 2710, 2711, 2712, 2713, 2714, 2715, 2716, 2717, 2718, 2719, 2720, 2721, 2722, 2723],
+      "curl lacks IPv6 support": [116, 212, 240, 241, 242, 252, 253, 254, 255, 263, 719, 1046, 1048, 1050, 1056, 1083, 1085, 1203, 1230, 1265, 1324, 1408, 1456, 2086, 3202],
+      "configured as DISABLED": [323, 594, 836, 882, 938, 1182, 1184, 1209, 1211, 1307, 1316, 1512, 1801, 2043],
+      "curl lacks IDN support": [165, 962, 963, 964, 965, 966, 967, 968, 969, 1034, 1035, 1448, 2046, 2047],
+      "curl lacks Schannel support": [2033, 2070, 2079, 2087, 3023, 3024],
+      "curl lacks http/3 support": [2500, 2502, 2503],
+      "curl lacks TrackMemory support": [96, 558, 1330],
+      "curl lacks ECH support": [4000, 4001],
+      "curl has threaded-resolver support": [506],
+      "curl lacks override-dns support": [2102],
+      "curl lacks Unicode support": [1703],
+      "openssl engine not supported": [307]
+    },
+    "debug-memory": {
+      "configured as DISABLED": [323, 594, 836, 882, 938, 1182, 1184, 1209, 1211, 1307, 1316, 1512, 1801, 2043],
+      "curl lacks Schannel support": [2033, 2070, 2079, 2087, 3023, 3024],
+      "curl has IDN support": [959, 960, 961],
+      "curl lacks ECH support": [4000, 4001],
+      "curl lacks ld_preload support": [2056, 2057],
+      "curl lacks Unicode support": [472, 1703],
+      "curl has IPv6 support": [1454],
+      "curl has proxy support": [375],
+      "curl lacks override-dns support": [2102],
+      "curl lacks threaded-resolver support": [3026],
+      "openssl engine not supported": [307]
+    }
+  }
+}

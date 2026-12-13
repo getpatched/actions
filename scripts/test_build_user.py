@@ -26,6 +26,15 @@ class BuildUserTests(unittest.TestCase):
             self.assertEqual(select(), "root")
             marker.write_text("gpbuild\n")
             self.assertEqual(select(), "gpbuild")
+            hook = folder / "prepare-tests.sh"
+            hook.write_text("   \n")
+            with self.assertRaises(ValueError):
+                select()
+            hook.write_text("echo prepare\n")
+            self.assertEqual(select(), "gpbuild")
+            marker.unlink()
+            with self.assertRaises(ValueError):
+                select()
             for invalid in ("", "root", "gpbuild\nroot", "user", "gpbuild; true"):
                 marker.write_text(invalid)
                 with self.subTest(value=invalid), self.assertRaises(ValueError):
