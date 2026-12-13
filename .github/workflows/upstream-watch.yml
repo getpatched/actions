@@ -38,27 +38,33 @@ jobs:
       matrix:
         include:
           - package: poppler
-            ref: cdd1dd2b0cb4a02b86d102fd61fcaa05f5e41d3a
+            ref: d8f758d90cc4359c961eb1d515b09991d80f64ec
+            tooling: 48d581a498b3b174ac10feb9079562f602d015db
             target: debian-trixie-amd64
             profile: native
           - package: curl
-            ref: 6bac3352f99a45fd6e4fb82668ba876157254fdc
+            ref: c486f518c0deeb187409997deda3b22a77ef593a
+            tooling: aa8b09d75f7f3fe58a7ee41d4ddda20fca8c29e4
             target: debian-trixie-amd64
             profile: native
           - package: curl
-            ref: 6bac3352f99a45fd6e4fb82668ba876157254fdc
+            ref: c486f518c0deeb187409997deda3b22a77ef593a
+            tooling: aa8b09d75f7f3fe58a7ee41d4ddda20fca8c29e4
             target: debian-trixie-amd64
             profile: openssl
           - package: curl
-            ref: 6bac3352f99a45fd6e4fb82668ba876157254fdc
+            ref: c486f518c0deeb187409997deda3b22a77ef593a
+            tooling: aa8b09d75f7f3fe58a7ee41d4ddda20fca8c29e4
             target: debian-trixie-amd64
             profile: gnutls
           - package: curl
-            ref: 6bac3352f99a45fd6e4fb82668ba876157254fdc
+            ref: c486f518c0deeb187409997deda3b22a77ef593a
+            tooling: aa8b09d75f7f3fe58a7ee41d4ddda20fca8c29e4
             target: debian-trixie-amd64
             profile: debug-memory
           - package: curl
-            ref: 6bac3352f99a45fd6e4fb82668ba876157254fdc
+            ref: c486f518c0deeb187409997deda3b22a77ef593a
+            tooling: aa8b09d75f7f3fe58a7ee41d4ddda20fca8c29e4
             target: debian-trixie-amd64
             profile: direct-ipv4
     steps:
@@ -68,7 +74,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: 20dc96a00b1464032d004d745e774549a4730728
+          ref: ${{ matrix.tooling }}
           path: tooling
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
