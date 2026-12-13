@@ -81,6 +81,17 @@ def mount(source, destination):
     return ["--mount", f"type=bind,src={source},dst={destination},readonly"]
 
 
+def build_invocation(account, script_dir, build_inputs):
+    """Keep the recorded build identity and container entry point together."""
+    if account == "root":
+        return [], ["bash", "/build.sh"]
+    if account != "gpbuild":
+        raise ValueError("Unexpected build account")
+    build_inputs["buildUser"] = account
+    return (mount(script_dir / "unprivileged.sh", "/unprivileged.sh"),
+            ["bash", "/unprivileged.sh", "bash", "/build.sh"])
+
+
 def stage(reports, name):
     (reports / "stage").write_text(name + "\n")
     print(f"::notice title=Package CI stage::{name}", flush=True)
@@ -265,8 +276,7 @@ def main():
                 "platformPolicySha256": hashlib.sha256(platform_policy).hexdigest(),
                 "sourceAssets": source_assets,
             }
-            if account == "gpbuild":
-                build_inputs["buildUser"] = account
+            identity_mounts, entry = build_invocation(account, script_dir, build_inputs)
             if snapshots is not None:
                 del build_inputs["archiveSnapshot"]
                 build_inputs["archiveSnapshots"] = snapshots
@@ -321,9 +331,7 @@ def main():
                     *mount(script_dir / "fixture_data.py", "/fixture_data.py"),
                     *mount(script_dir / "upstream_tests.py", "/upstream_tests.py"),
                     *mount(platform / "verification/materialize-package.py", "/materialize-package.py"),
-                    *(mount(script_dir / "unprivileged.sh", "/unprivileged.sh") if account == "gpbuild" else []),
-                    builder_id, *(["bash", "/unprivileged.sh"] if account == "gpbuild" else []),
-                    "bash", "/build.sh", target, evidence=evidence)
+                    *identity_mounts, builder_id, *entry, target, evidence=evidence)
             finally:
                 record_container_report(job, temp, reports, "stage", 128)
                 record_container_report(job, temp, reports, "upstream-junit.xml", 2 * 1024 * 1024)

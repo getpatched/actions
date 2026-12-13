@@ -4,6 +4,7 @@ import subprocess
 import tempfile
 import unittest
 
+from build_ci import build_invocation
 from suite_policy import build_user
 
 
@@ -33,6 +34,19 @@ class BuildUserTests(unittest.TestCase):
             marker.symlink_to("missing")
             with self.assertRaises(ValueError):
                 select()
+
+    def test_command_matches_provenance(self):
+        scripts = Path("/tooling/scripts")
+        inputs = {}
+        self.assertEqual(build_invocation("root", scripts, inputs), ([], ["bash", "/build.sh"]))
+        self.assertEqual(inputs, {})
+        with self.assertRaises(ValueError):
+            build_invocation("unexpected", scripts, inputs)
+        mounts, entry = build_invocation("gpbuild", scripts, inputs)
+        self.assertEqual(mounts, ["--mount", "type=bind,src=/tooling/scripts/unprivileged.sh,"
+                                  "dst=/unprivileged.sh,readonly"])
+        self.assertEqual(entry, ["bash", "/unprivileged.sh", "bash", "/build.sh"])
+        self.assertEqual(inputs, {"buildUser": "gpbuild"})
 
     @unittest.skipUnless(os.environ.get("GETPATCHED_TEST_TRIXIE_IMAGE"), "requires a pinned Trixie image")
     def test_offline_build_identity_and_exit_code(self):
