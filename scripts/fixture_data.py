@@ -34,7 +34,11 @@ def install(assets, destination):
             used += member.size
             if member.size < 0 or used > 64 * 1024 * 1024:
                 raise ValueError("Test data exceeds unpacked limit")
-            if member.isdir() or len(parts) < 3 or parts[1] != "unittestcases":
+            if member.isdir() or len(parts) < 3:
+                continue
+            # Poppler's font tests read sibling PDFs outside unittestcases.
+            font_data = parts[1] == "tests" and len(parts) == 3 and parts[2].endswith(".pdf")
+            if parts[1] != "unittestcases" and not font_data:
                 continue
             path = destination.joinpath(*parts[1:])
             if path in paths:
@@ -43,7 +47,7 @@ def install(assets, destination):
             path.parent.mkdir(parents=True, exist_ok=True)
             with source.extractfile(member) as reader, path.open("xb") as writer:
                 shutil.copyfileobj(reader, writer)
-    if not paths:
+    if not any(path.relative_to(destination).parts[0] == "unittestcases" for path in paths):
         raise ValueError("Missing upstream unit-test data")
 
 

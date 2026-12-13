@@ -95,8 +95,9 @@ claim that a suite ran or passed.
 
 For a distribution build that expects a sibling `test/unittestcases` directory,
 name the pinned gzip tarball `test-data.tar.gz`. Before the distribution tests,
-the offline builder copies only regular files below `<root>/unittestcases/` to
-`/build/test/unittestcases/`. Symlinks, unsafe paths and duplicate output files
+the offline builder copies regular files below `<root>/unittestcases/` and
+the sibling `<root>/tests/*.pdf` font fixtures into `/build/test/`, preserving
+both subdirectories. Symlinks, unsafe paths and duplicate output files
 fail the build. The archive is limited to 4,096 entries and 64 MiB uncompressed.
 The source package is built before staging test data. The build-input report
 retains the pins. Other asset names remain available under `/test-assets`.

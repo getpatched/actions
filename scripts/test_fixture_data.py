@@ -30,6 +30,17 @@ class Fixtures(unittest.TestCase):
         with self.assertRaises(ValueError):
             reader.read(1024)
 
+    def test_distribution_font_tests_use_the_sibling_pdf_corpus(self):
+        target = self.unpack([("test-abc/unittestcases/xr01.pdf", tarfile.REGTYPE),
+                              ("test-abc/tests/type3.pdf", tarfile.REGTYPE),
+                              ("test-abc/tests/fonts.pdf", tarfile.REGTYPE),
+                              ("test-abc/tests/sub/foo.pdf", tarfile.REGTYPE),
+                              ("test-abc/tests/gen.py", tarfile.REGTYPE)])
+        for name in ("type3.pdf", "fonts.pdf"):
+            self.assertEqual((target / "tests" / name).read_bytes(), b"abc")
+        self.assertFalse((target / "tests/gen.py").exists())
+        self.assertFalse((target / "tests/sub/foo.pdf").exists())
+
     def test_extract_only_data(self):
         target = self.unpack([("test-abc/tool.c", tarfile.REGTYPE),
                               ("test-abc/unittestcases/sub/foo.pdf", tarfile.REGTYPE)])
@@ -41,6 +52,7 @@ class Fixtures(unittest.TestCase):
                         [("test/unittestcases/foo", tarfile.SYMTYPE)],
                         [("test/unittestcases/foo", tarfile.LNKTYPE)],
                         [("test/unittestcases/foo", tarfile.REGTYPE)] * 2,
+                        [("test/tests/fonts.pdf", tarfile.REGTYPE)],
                         [("test/foo", tarfile.REGTYPE)]]:
             with self.subTest(entries=entries), self.assertRaises(ValueError):
                 self.unpack(entries)
