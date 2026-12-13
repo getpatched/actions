@@ -14,6 +14,7 @@ import tarfile
 import tempfile
 import uuid
 
+import case_matrix
 from suite_policy import Evidence, build_user, distro_results, plan
 
 
@@ -202,6 +203,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for flag in ("platform", "recipe", "policy", "reports"):
         parser.add_argument(f"--{flag}", type=Path, required=True)
+    parser.add_argument("--compare-profile")
     parser.add_argument("--paired-scan", action="store_true")
     args = parser.parse_args()
     platform = args.platform.resolve()
@@ -237,6 +239,13 @@ def main():
     stage(reports, "test configuration")
     evidence = Evidence(policy, plan(recipe, target, recipe_path))
     account = build_user(recipe, target, recipe_path)
+    comparison = None
+    if args.compare_profile is not None:
+        options = case_matrix.load(recipe, target, recipe_path)
+        comparison, = (item for item in options if item["name"] == args.compare_profile)
+        if args.paired_scan:
+            raise ValueError("Source comparisons cannot replace package scans")
+        account = "gpbuild"
     relative = f"ci/{target}/autopkgtest.sh"
     if (recipe / relative).exists() or (recipe / relative).is_symlink():
         recipe_path(recipe, relative)
@@ -321,6 +330,30 @@ def main():
             build_inputs["builderImageId"] = builder_id
             build_inputs["toolchainInventorySha256"] = hashlib.sha256(inventory_path.read_bytes()).hexdigest()
             write_report(reports / "build-inputs.json", json.dumps(build_inputs, indent=2) + "\n")
+            if comparison:
+                def execute(phase, destination):
+                    container = job + "-" + phase
+                    observed = Evidence(policy, {"format": "junit", "minimum": 1}, approvals=[])
+                    try:
+                        try:
+                            run_recipe("docker", "run", "--name", container, "--platform", platform_arg,
+                                *isolated, *offline_resolver_config(temp),
+                                *mount(recipe, "/recipe"), *mount(args.policy.resolve(), "/policy.json"),
+                                *mount(temp / "source", "/originals"),
+                                *(mount(temp / "test-assets", "/test-assets") if assets else []),
+                                *mount(script_dir / "fixture_data.py", "/fixture_data.py"),
+                                *mount(platform / "verification/materialize-package.py", "/materialize-package.py"),
+                                *mount(script_dir / "compare-source.sh", "/compare-source.sh"),
+                                *identity_mounts, builder_id, "bash", "/unprivileged.sh", "bash",
+                                "/compare-source.sh", target, phase, comparison["name"], evidence=observed)
+                            observed.finish_phase()
+                        finally:
+                            export_file(container, "/reports/cases.tsv", destination, 8 * 1024 * 1024)
+                    finally:
+                        docker_cleanup("rm", "-f", container)
+
+                case_matrix.run_pair(comparison, build_inputs, reports, execute)
+                return
             stage(reports, "start build container")
             try:
                 run_recipe("docker", "run", "--name", job, "--platform", platform_arg,

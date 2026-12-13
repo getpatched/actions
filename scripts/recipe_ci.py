@@ -8,6 +8,7 @@ from pathlib import Path
 import re
 import sys
 
+import case_matrix
 from suite_policy import build_user, plan
 
 
@@ -75,6 +76,7 @@ def main():
     if len(patches) != len(metadata["patches"]):
         raise ValueError("Duplicate patch metadata ID")
     matrix = []
+    profiles = []
     policies = {}
     for ref in refs:
         target_id = ref["id"]
@@ -88,6 +90,10 @@ def main():
                 raise ValueError("Target file does not match the manifest entry")
             plan(root, target_id, recipe_path)
             build_user(root, target_id, recipe_path)
+            for spec in case_matrix.load(root, target_id, recipe_path):
+                profiles.append(dict(target=target_id, runner=runner, profile=spec["name"]))
+            if len(profiles) > 32:
+                raise ValueError("Too many supplemental comparisons")
             base = target["base"]
             fields = {"distribution": "distribution", "architecture": "architecture",
                       "codename": "codename", "release": "releaseVersion"}
@@ -185,6 +191,8 @@ def main():
         print(json.dumps(policies[args.target]))
     elif os.environ.get("GITHUB_OUTPUT"):
         with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+            print("has_profiles=" + ("true" if profiles else "false"), file=output)
+            print("profiles=" + json.dumps({"include": profiles}, separators=(",", ":")), file=output)
             print("matrix=" + json.dumps({"include": matrix}, separators=(",", ":")), file=output)
     else:
         print(json.dumps({"include": matrix}))

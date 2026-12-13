@@ -31,6 +31,8 @@ jobs:
     outputs:
       matrix: ${{ steps.matrix.outputs.matrix }}
       recipe_commit: ${{ steps.recipe_commit.outputs.sha }}
+      profiles: ${{ steps.matrix.outputs.profiles }}
+      has_profiles: ${{ steps.matrix.outputs.has_profiles }}
     steps:
       - name: Validate tooling ref
         env:
@@ -214,16 +216,75 @@ jobs:
           echo "::error title=Package CI failure::$GITHUB_REPOSITORY / $TARGET / $stage"
           printf 'Failed: %s / %s / %s\n' "$GITHUB_REPOSITORY" "$TARGET" "$stage" >> "$GITHUB_STEP_SUMMARY"
 
+  comparisons:
+    name: Compare source tests (${{ matrix.target }}, ${{ matrix.profile }})
+    if: ${{ !inputs.drift && needs.recipe.outputs.has_profiles == 'true' }}
+    needs: recipe
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix: ${{ fromJSON(needs.recipe.outputs.profiles) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ needs.recipe.outputs.recipe_commit }}
+          path: recipe
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: getpatched/actions
+          ref: ${{ inputs.tooling_ref }}
+          path: tooling
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: getpatched/platform
+          ref: 21ee0cf10d18bb76e92d982d4d173459a2031b7a
+          path: platform
+          persist-credentials: false
+      - name: Resolve validated build inputs
+        env:
+          TARGET: ${{ matrix.target }}
+        run: python3 tooling/scripts/recipe_ci.py --platform platform --recipe recipe --repository "$GITHUB_REPOSITORY" --target "$TARGET" > "$RUNNER_TEMP/policy.json"
+      - name: Compare pinned baseline and patched cases
+        env:
+          PROFILE: ${{ matrix.profile }}
+        run: |
+          python3 tooling/scripts/build_ci.py --platform platform --recipe recipe \
+            --policy "$RUNNER_TEMP/policy.json" --reports "$RUNNER_TEMP/comparison" \
+            --compare-profile "$PROFILE"
+      - name: Retain diagnostic evidence even when incomplete
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: source-coverage-${{ matrix.target }}-${{ matrix.profile }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/comparison/coverage.json
+            ${{ runner.temp }}/comparison/build-toolchain.tsv
+          if-no-files-found: error
+          retention-days: 30
+
   result:
     name: Package CI
     if: always()
-    needs: [recipe, build]
+    needs: [recipe, build, comparisons]
     runs-on: ubuntu-24.04
     steps:
       - name: Require successful validation and all target builds
         env:
           VALIDATION: ${{ needs.recipe.result }}
           BUILD: ${{ needs.build.result }}
+          PROFILES: ${{ needs.recipe.outputs.has_profiles }}
+          COMPARISONS: ${{ needs.comparisons.result }}
+          DRIFT: ${{ inputs.drift }}
         run: |
           printf 'Recipe validation: %s\n\nTarget builds: %s\n' "$VALIDATION" "$BUILD" >> "$GITHUB_STEP_SUMMARY"
-          [[ "$VALIDATION" == success && "$BUILD" == success ]]
+          printf 'Source comparisons: %s\n' "$COMPARISONS" >> "$GITHUB_STEP_SUMMARY"
+          [[ "$VALIDATION" == success && "$BUILD" == success ]] || exit 1
+          if [[ "$DRIFT" == true || "$PROFILES" == false ]]; then
+            [[ "$COMPARISONS" == skipped ]]
+          else
+            [[ "$PROFILES" == true && "$COMPARISONS" == success ]]
+          fi
