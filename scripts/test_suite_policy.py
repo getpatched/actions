@@ -65,9 +65,20 @@ class TestPolicy(unittest.TestCase):
             with self.assertRaises(ValueError):
                 check(values)
 
+    def test_automake_command(self):
+        (self.root / "upstream-junit.xml").write_text('<testsuite tests="1"><testcase/></testsuite>')
+        evidence = Evidence(POLICY, dict(format="commands", minimum=1, requiredSuites=["Unit"]))
+        evidence.observe("Running upstream suite: Unit")
+        evidence.observe("# TOTAL: 2")
+        evidence.observe("# PASS:  2")
+        with self.assertRaisesRegex(ValueError, "Truncated"):
+            evidence.verify(self.root)
+        for key in ("SKIP", "XFAIL", "FAIL", "XPASS", "ERROR"):
+            evidence.observe(f"# {key}:  0")
+        self.assertEqual(evidence.verify(self.root)["positiveSuites"], ["Unit"])
+
     def test_native_minimum(self):
         for fmt, line in [("ctest", "100% tests passed, 0 tests failed out of 1"),
-                          ("fate", "TEST    base64"),
                           ("openssh", "test_sshbuf: . 1 tests ok")]:
             evidence = Evidence(POLICY, dict(format=fmt, minimum=1))
             with self.assertRaises(ValueError):
@@ -77,7 +88,9 @@ class TestPolicy(unittest.TestCase):
             self.assertEqual(evidence.verify(self.root)["observed"], 1)
 
     def test_zero_exit_cannot_hide_failures(self):
-        for line in ("FAIL-IGNORED 1510: flaky", "IGNORED: failed tests: 1510",
+        for line in ("99%: Checks: 365, Failed: 1", "1..0 # SKIP tests unavailable",
+                     "make[1]: [debian/rules:56: override_dh_auto_test] Segmentation fault (ignored)",
+                     "FAIL-IGNORED 1510: flaky", "IGNORED: failed tests: 1510",
                      "make[1]: [debian/rules:56: override_dh_auto_test] Error 25 (ignored)",
                      "Test checkasm-aacencdsp failed. Look at tests/data/fate/checkasm-aacencdsp.err for details.",
                      "OK (skipped=7)", "16: Totals: 1 passed, 0 failed, 1 skipped, 0 blacklisted, 4ms",
@@ -121,7 +134,7 @@ class TestPolicy(unittest.TestCase):
     def test_successful_command_is_not_test_evidence(self):
         (self.root / "upstream-junit.xml").write_text('<testsuite tests="1"><testcase/></testsuite>')
         evidence = Evidence(POLICY, dict(format="commands", minimum=1, requiredSuites=["Unit"]))
-        evidence.observe("# PASS:  2")
+        evidence.observe("PASS: native")
         evidence.observe("Running upstream suite: Configure")
         evidence.observe("Build completed")
         with self.assertRaisesRegex(ValueError, "No passing"):

@@ -13,18 +13,17 @@ NATIVE = {
     "ctest": r"^100% tests passed, 0 tests failed out of ([1-9]\d*)\s*$",
     "automake": r"^# PASS:\s+([1-9]\d*)\s*$",
     "openssh": r"^test_\w+: .*? ([1-9]\d*) tests ok\s*$",
-    "fate": r"^TEST\s+(\S+)\s*$",
 }
 # Only count harness results after the upstream runner announces a command.
 POSITIVE = re.compile(
-    r"^(?:# PASS:\s+[1-9]|\[ +PASSED +\] [1-9]\d* tests?\.|"
+    r"^(?:\[ +PASSED +\] [1-9]\d* tests?\.|"
     r"testing 2 byte char in document: 1 2 3 4 done$|dictionary tests succeeded [1-9]|Totals: [1-9]\d* passed, 0 failed, 0 skipped|"
     r"Ok:\s+[1-9]|100% tests passed, 0 tests failed out of [1-9]|"
     r"(?:=+\s+)?[1-9]\d* passed(?:, \d+ warnings?)? in |\[ +PASSED +\] [1-9]\d* test\(s\)|"
     r"ok [1-9]\d* (?:-|/)|PASS:\s+\S)"
 )
 FAILURE = re.compile(
-    r"^(?:Test \S+ failed\.|make(?:\[\d+\])?: \[[^\]]*:\s*[^\]]*(?:test|check|fate)[^\]]*\] .+ \(ignored\)|"
+    r"^(?:IGNORE\s+\S+|\d+%: Checks: \d+, Failed: [1-9]|Test \S+ failed\.|make(?:\[\d+\])?: \[[^\]]*:\s*[^\]]*(?:test|check|fate)[^\]]*\] .+ \(ignored\)|"
     r"\[ *FAILED *\]|FAILED \(|Timeout:\s+[1-9]|Unexpected Pass:\s+[1-9]|"
     r"FAIL-IGNORED\b|IGNORED: failed tests:|The following tests FAILED:|(?:FAIL!|XPASS|XFAIL|SKIP)\s+:|"
     r"(?:FAIL|XPASS):\s+\S+|(?i:not ok(?:\s|$))|# (?:FAIL|XPASS|ERROR):\s+[1-9]|"
@@ -138,22 +137,28 @@ class Evidence:
         line = re.sub(r"^\d+:\s+", "", line)
         fmt = self.selected["format"]
         if self.phase == "build" and fmt == "commands" and line.startswith("Running upstream suite: "):
+            if self.automake:
+                raise ValueError("Incomplete Automake summary before next suite")
             self.suite = line.removeprefix("Running upstream suite: ")
         result = re.fullmatch(r"# (TOTAL|PASS|SKIP|XFAIL|FAIL|XPASS|ERROR):\s+(\d+)", line)
-        if fmt == "automake" and result:
+        if result:
             key, value = result.groups()
             fields = ("TOTAL", "PASS", "SKIP", "XFAIL", "FAIL", "XPASS", "ERROR")
             if key != fields[len(self.automake)]:
-                raise ValueError("Incomplete or out-of-order Automake summary")
+                self.errors.append("Incomplete or out-of-order Automake summary")
+                return
             self.automake[key] = int(value)
             if key == "ERROR":
                 if self.automake["TOTAL"] != self.automake["PASS"] or any(
                         self.automake[name] for name in fields[2:]):
                     raise ValueError("Incomplete or failed Automake tests")
-                self.native += self.automake["PASS"]
+                if fmt == "automake":
+                    self.native += self.automake["PASS"]
+                if self.suite and self.suite != "native" and self.automake["PASS"]:
+                    self.positive.add(self.suite)
                 self.automake.clear()
-        elif fmt in NATIVE and (match := re.fullmatch(NATIVE[fmt], line)):
-            self.native += 1 if fmt == "fate" else int(match[1])
+        elif fmt in NATIVE and fmt != "automake" and (match := re.fullmatch(NATIVE[fmt], line)):
+            self.native += int(match[1])
         curl = re.match(r"^TESTDONE: (\d+) tests out of (\d+) reported OK", line)
         pytest_summary = re.match(r"^(?:=+\s+)?\d+ (?:passed|failed|skipped|xfailed|xpassed|errors?)\b", line)
         incomplete = pytest_summary and re.search(r"\b[1-9]\d* (?:failed|skipped|xfailed|xpassed|errors?|deselected)\b", line)

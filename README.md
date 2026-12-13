@@ -104,9 +104,9 @@ The client rechecks exact versions and dpkg health after each hook. Keep
 Select one upstream evidence source per target, including CI baselines.
 
 * `native-tests.json` can use `{"format":"ctest","minimum":1}` when the distro
-  already runs the upstream tests. Other supported formats are `automake`,
-  `openssh` and `fate`. Set the minimum from the reviewed build log. Counts
-  refer to CTest entries, Automake passes, unit assertions or FATE invocations.
+  already runs the upstream tests. Other supported formats are `automake`
+  and `openssh`. Set the minimum from the reviewed build log. Counts
+  refer to CTest entries, Automake passes, or OpenSSH unit assertions.
 * `upstream-tests.json` runs the declared commands after the distro build.
   Each must check its own case count or assertions. JUnit counts commands.
   Mark preparation commands with `setup: true`. Every other command must emit
