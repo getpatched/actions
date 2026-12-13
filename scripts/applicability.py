@@ -51,6 +51,8 @@ class Harness:
         self.digest = digest
         self.done = {}
         self.entered = None
+        self.extra = 0
+        self.extra_probe = False
         self.reset()
 
     def reset(self):
@@ -61,6 +63,8 @@ class Harness:
         self.total = self.skipped = None
 
     def observe(self, line):
+        if re.match(r"(?i)^error:", line):
+            raise ValueError("Curl harness error")
         if re.search(r"TESTFAIL:|FAIL-RETRIED|FAIL-IGNORED|(?:IGNORED|RETRIED): failed tests:|\*\* ALERT! memory tracking", line):
             raise ValueError("Failed or retried curl case")
         if re.search(r"\bFAILED\b|\*\* MEMORY FAILURE|^FAIL(?:\s+\d+)?[: ]", line):
@@ -75,7 +79,9 @@ class Harness:
             self.entered = backend
         if line.startswith("GnuTLS SRP client:"):
             if (len(self.done) == len(self.profiles) and "native-gnutls" in self.done
+                    and self.extra == 2 and not self.extra_probe
                     and line == "GnuTLS SRP client: unimplemented"):
+                self.extra_probe = True
                 return False  # The additional am-test suite prints the probe again.
             if len(self.done) == len(self.profiles):
                 raise ValueError("Unexpected additional probe")
@@ -88,7 +94,11 @@ class Harness:
             return False
         if len(self.done) == len(self.profiles):
             # Supplemental JUnit runs still use the ordinary strict parser.
-            if re.fullmatch(r"TESTDONE: 9 (?:tests were considered during \d+ seconds\.|tests out of 9 reported OK: 100%)", line):
+            patterns = (r"TESTDONE: 9 tests were considered during \d+ seconds\.",
+                        r"TESTDONE: 9 tests out of 9 reported OK: 100%")
+            if ("native-gnutls" in self.done and self.extra < 4
+                    and re.fullmatch(patterns[self.extra % 2], line)):
+                self.extra += 1
                 return False
             raise ValueError("Unexpected additional curl outcome")
         name, expected = self.profiles[len(self.done)]
@@ -139,6 +149,8 @@ class Harness:
     def finish(self):
         if len(self.done) != len(self.profiles):
             raise ValueError("Missing curl suite")
+        if "native-gnutls" in self.done and self.extra != 4:
+            raise ValueError("Missing nine-case backend summaries")
         return self.done
 
 

@@ -55,20 +55,26 @@ class Applicability(unittest.TestCase):
         openssl = "make[3]: Entering directory '/build/source/debian/build/tests'"
         gnutls = openssl.replace("build/tests", "build-gnutls/tests")
 
-        def verify(first, second, extra=""):
+        summaries = ["TESTDONE: 9 tests were considered during 1 seconds.",
+                     "TESTDONE: 9 tests out of 9 reported OK: 100%"] * 2
+        def verify(first, second, extra="", tail=summaries):
             evidence = Evidence(dict(source="curl", targetId="debian-trixie-amd64", version="x"),
                                 {"format":"junit"}, approvals=[])
             evidence.harness = Harness([("native-openssl", self.profile),
                                         ("native-gnutls", self.profile)], self.digest)
-            for row in chain([first], self.rows, [second], self.rows, [extra]):
+            for row in chain([first], self.rows, [second], self.rows, tail, [extra]):
                 evidence.observe(row)
             evidence.finish_phase()
 
         verify(openssl, gnutls)
+        for wrong in ([], summaries[:2], summaries[1:], summaries * 2, summaries[::-1]):
+            with self.assertRaises(ValueError):
+                verify(openssl, gnutls, tail=wrong)
         for first, second in [(gnutls, openssl), ("", gnutls), (openssl, openssl)]:
             with self.assertRaises(ValueError):
                 verify(first, second)
-        for extra in ("1: exit FAILED", "** MEMORY FAILURE", "FAIL 1: test", "GnuTLS SRP client: supported",
+        for extra in ("ERROR: cannot write file", "error: test1:42: %endif had no %if",
+                      "1: exit FAILED", "** MEMORY FAILURE", "FAIL 1: test", "GnuTLS SRP client: supported",
                       "FAIL: 5", "SKIP: unexpected", "GP-CURL-PASS 1",
                       "RUN: failed to start the HTTP/3 server", "GP-PREPARE: FAIL: unexpected"):
             with self.assertRaises(ValueError):
