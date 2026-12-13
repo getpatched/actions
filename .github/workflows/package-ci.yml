@@ -15,7 +15,7 @@ on:
       paired_scan:
         description: Compare passive OS vulnerability scans of the exact installed baseline and candidate
         type: boolean
-        default: false
+        default: true
 
       recipe_ref:
         description: Full branch ref to monitor in drift mode

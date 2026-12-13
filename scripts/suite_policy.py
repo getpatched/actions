@@ -48,8 +48,11 @@ def plan(root, target, recipe_path):
         recipe_path(root, path, directory=True)
     for name in ("smoke.sh", "compatibility.sh"):
         script = recipe_path(root, f"{folder}/{name}").read_text()
-        commands = [s.strip() for s in script.splitlines() if s.strip() and not s.lstrip().startswith("#")]
-        if not any(not re.fullmatch(r"(?:set .+|true|:|exit 0|echo .*|printf .*)", cmd) for cmd in commands):
+        commands = [re.sub(r"\s+#.*$", "", s).strip().rstrip(";") for s in script.splitlines()
+                    if s.strip() and not s.lstrip().startswith("#")]
+        if any(re.match(r"^(?:exit|return)(?:\s+0)?(?:\s*;|$)", cmd) for cmd in commands[:-1]):
+            raise ValueError(f"Early success in {name}")
+        if not any(not re.fullmatch(r"(?:set .+|true|:|(?:exit|return)(?: 0)?|echo .*|printf .*)", cmd) for cmd in commands):
             raise ValueError(f"Empty {name}")
     choices = [name for name in ("upstream-tests.json", "upstream.sh", "native-tests.json")
                if (root / folder / name).exists() or (root / folder / name).is_symlink()]

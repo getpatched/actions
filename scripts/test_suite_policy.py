@@ -47,6 +47,12 @@ class TestPolicy(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.resolve()
 
+    def test_placeholder(self):
+        for command in ["exit 0 # TODO", "true # pending", "exit 0\ntest -f example", "exit 0; test -f example"]:
+            (self.ci / "compatibility.sh").write_text("#!/bin/bash\nset -eu\n" + command + "\n")
+            with self.subTest(command=command), self.assertRaises(ValueError):
+                self.resolve()
+
     def test_native_minimum(self):
         for fmt, line in [("ctest", "100% tests passed, 0 tests failed out of 1"),
                           ("automake", "# PASS:  1"), ("fate", "TEST    base64"),
