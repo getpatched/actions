@@ -50,6 +50,9 @@ def load_assets(path):
         if (not isinstance(name, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}", name)
                 or name in names):
             raise ValueError("Test asset names must be unique plain filenames")
+        if "fixtureAdjustment" in asset and (
+                name != "test-data.tar.gz" or asset["fixtureAdjustment"] != "poppler-pgp-padding-v1"):
+            raise ValueError("Unsupported test fixture adjustment")
         names.add(name)
         if not re.fullmatch(r"[0-9a-f]{64}", asset.get("sha256", "")):
             raise ValueError("Test assets require a SHA-256 digest")

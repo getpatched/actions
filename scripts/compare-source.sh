@@ -20,6 +20,6 @@ case "$2" in
 esac
 dpkg-source --before-build .
 if [[ -f /test-assets/test-data.tar.gz ]]; then
-  python3 -I /fixture_data.py
+  python3 -I /fixture_data.py "$1"
 fi
 exec bash -euo pipefail "/recipe/ci/$1/coverage.sh" "$3" /reports/cases.tsv

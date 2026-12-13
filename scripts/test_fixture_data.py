@@ -61,3 +61,32 @@ class Fixtures(unittest.TestCase):
         script = Path(__file__).with_name("build.sh").read_text()
         self.assertLess(script.index("/fixture_data.py"), script.index("dpkg-buildpackage"))
         self.assertLess(script.index('export USER='), script.index("dpkg-buildpackage"))
+
+
+class OpenPgpFixture(unittest.TestCase):
+    def test_padding_is_the_only_change(self):
+        from fixture_data import replace_padding
+        signed = b"before<" + b"89" * 566
+        original = signed + b"fdff000024d4" + b"00" * 9428 + b">after"
+        self.assertEqual(replace_padding(original, len(signed)),
+                         signed + b" " * 18868 + b">after")
+        for changed in (original.replace(b"fdff", b"fdfe"), original[:-7], original.replace(b">", b"1")):
+            with self.assertRaises(ValueError):
+                replace_padding(changed, len(signed))
+
+    def test_pinned_input_and_scope(self):
+        from fixture_data import adjust
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            pdf = root / "unittestcases/some-text-pgp_signed.pdf"
+            pdf.parent.mkdir()
+            pdf.write_bytes(b"unexpected")
+            spec = {"name": "test-data.tar.gz", "fixtureAdjustment": "poppler-pgp-padding-v1"}
+            adjust(root, "debian-trixie-amd64", [{"name": "test-data.tar.gz"}])
+            with self.assertRaisesRegex(ValueError, "Unexpected Poppler test PDF"):
+                adjust(root, "debian-trixie-amd64", [spec])
+            for target, asset in (("debian-bookworm-amd64", spec),
+                                  ("debian-trixie-amd64", dict(spec, fixtureAdjustment="other"))):
+                with self.assertRaisesRegex(ValueError, "Unsupported test fixture adjustment"):
+                    adjust(root, target, [asset])
+            self.assertEqual(pdf.read_bytes(), b"unexpected")
