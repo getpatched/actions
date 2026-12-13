@@ -19,7 +19,9 @@ class TestAssets(unittest.TestCase):
     def test_schema_rejects_untrusted_or_unbounded_inputs(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "assets.json"
-            invalid = [{"name": "../escape"}, {"bytes": True}, {"bytes": 536870913},
+            invalid = [{"fixtureAdjustment": "poppler-pgp-padding-v1"},
+                       {"name": "test-data.tar.gz", "fixtureAdjustment": "unknown"},
+                       {"name": "../escape"}, {"bytes": True}, {"bytes": 536870913},
                        {"url": "https://127.0.0.1/data"}, {"sha256": "bad"}]
             for change in invalid:
                 path.write_text(json.dumps({"schemaVersion": 1, "assets": [self.asset() | change]}))

@@ -19,7 +19,7 @@ dpkg-source -b .
 cp /build/*.dsc /build/*.debian.tar.* /reports/source/
 echo "build and distro tests" > /reports/stage
 if [[ -f /test-assets/test-data.tar.gz ]]; then
-  python3 -I /fixture_data.py
+  python3 -I /fixture_data.py "$1"
 fi
 dpkg-buildpackage -b -us -uc -j1
 cp /build/*.buildinfo /reports/

@@ -180,3 +180,12 @@ Independent jobs retry the pinned Trixie Poppler build, Trixie curl build and so
 and Focal libpng installed regressions. Failures stay visible. Diagnostic artifacts expire after 30 days.
 No inputs come from the metadata feeds. Jobs use read-only repository permissions and cannot replace
 a maintained-branch push or authorize publication. Update or retire pins through PR review as blockers change.
+
+### Poppler test data on Trixie
+
+Only the Trixie amd64 test archive may opt into `"fixtureAdjustment": "poppler-pgp-padding-v1"`.
+[Debian bug 1105820](https://bugs.debian.org/1105820) describes the GPG incompatibility.
+After source packaging, the offline extractor checks the original PDF digest, replaces only
+the trailing private padding packet in its hex string with the same number of spaces, then
+checks the output digest. The upstream signature packet and both signed byte ranges stay
+identical. The original archive is read-only. Changed fixtures require another review.

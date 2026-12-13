@@ -1,6 +1,9 @@
 """Stage pinned upstream unit-test data in the offline container only."""
 from pathlib import Path
 import gzip
+import hashlib
+import json
+import sys
 import shutil
 import tarfile
 
@@ -51,5 +54,40 @@ def install(assets, destination):
         raise ValueError("Missing upstream unit-test data")
 
 
+def replace_padding(pdf, start):
+    # The detached RSA signature ends before a private packet (tag 61).
+    # PDF hex strings ignore whitespace. Preserve length and both signed ranges.
+    padding = b"fdff000024d4" + b"00" * 9428
+    end = start + len(padding)
+    if pdf[start:end + 1] != padding + b">":
+        raise ValueError("Unexpected OpenPGP padding")
+    return pdf[:start] + b" " * len(padding) + pdf[end:]
+
+
+def adjust(destination, target, assets):
+    for asset in assets:
+        if "fixtureAdjustment" not in asset:
+            continue
+        if (target != "debian-trixie-amd64" or asset["name"] != "test-data.tar.gz"
+                or asset["fixtureAdjustment"] != "poppler-pgp-padding-v1"):
+            raise ValueError("Unsupported test fixture adjustment")
+        path = destination / "unittestcases/some-text-pgp_signed.pdf"
+        original = path.read_bytes()
+        before = hashlib.sha256(original).hexdigest()
+        if before != "086c4a90f8a5e15c0ac0e327565eee7c0b771c742d37a14a6e4adc28eaa3adf6":
+            raise ValueError("Unexpected Poppler test PDF")
+        # Offset 82991 opens the hex string, followed by 566 signature bytes.
+        updated = replace_padding(original, 82992 + 2 * 566)
+        after = hashlib.sha256(updated).hexdigest()
+        if after != "562ca68a5284efc252ddf1fa594e1312f36923c20a4c2b6e33b272c667e73775":
+            raise ValueError("Unexpected adjusted PDF digest")
+        path.write_bytes(updated)
+        print(f"Test fixture poppler-pgp-padding-v1 SHA256 {before} -> {after}", flush=True)
+
+
 if __name__ == "__main__":
-    install(Path("/test-assets"), Path("/build/test"))
+    target, = sys.argv[1:]
+    destination = Path("/build/test")
+    install(Path("/test-assets"), destination)
+    config = json.loads((Path("/recipe/ci") / target / "test-assets.json").read_text())
+    adjust(destination, target, config["assets"])
