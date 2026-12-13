@@ -169,9 +169,15 @@ python3 tooling/scripts/runtime_proof.py --platform platform --recipe recipe \
   --policy policy.json --reports reports
 ```
 
-The verifier requires both runtime JSON files and matches them to the build inputs,
-toolchain, signed APT manifest, scan inventories and test results. A recorded hash
-alone cannot authenticate a replacement archive. Review new profiles in
+The verifier requires both consumer reports and matches them to the build inputs,
+toolchain, signed APT manifest, scan inventories and test results. It also regenerates
+`runtime-policy.json` and `runtime-provenance.json` with Platform's recipe loader
+and checks the exact bytes supplied to the source builder. Compare retrieved source
+and binary hashes across builds of the same recipe commit. The source archive
+includes the commit, so a PR test merge and a branch push have distinct provenance.
+The enrolled recipe must match the pinned Platform target. Coordinate changes to
+the release serial or CVE scope with the corresponding Platform policy pin.
+A recorded hash alone cannot authenticate a replacement archive. Review new profiles in
 `scripts/runtime_evidence.py` and the required targets in `package-ci.yml`
 against the signed distribution index, the ordinary
 C consumer and the expected package layout. The first profile uses the

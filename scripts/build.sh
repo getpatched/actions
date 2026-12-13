@@ -12,7 +12,7 @@ dpkg-source -x "${descriptors[0]}" /build/source
 cp /originals/*.orig*.tar.* /build/
 cd /build/source
 python3 /materialize-package.py --recipe /recipe --source /build/source --target "$1" \
-  --policy /policy.json --provenance /policy.json --source-provenance /reports/source.json
+  --policy /policy.json --provenance /provenance.json --source-provenance /reports/source.json
 dpkg-source --before-build .
 echo "source packaging" > /reports/stage
 dpkg-source -b .
