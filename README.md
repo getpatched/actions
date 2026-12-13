@@ -167,3 +167,16 @@ No case may be missing, skipped, duplicated, failed, added or removed between ph
 Inspect the source-coverage artifact for the two inventories, outcomes, errors, build inputs and changed passes.
 This adds a required CI check. It cannot replace native package tests, installed checks, scans or release evidence.
 Drift checks query signed indexes only.
+
+### Upstream tracking and retries
+
+[Upstream watch](.github/workflows/upstream-watch.yml) runs Wednesdays at 07:41 UTC and on manual
+dispatch from main. It checks public metadata for the Poppler fixture and signing change, the libpng
+issue, curl's disabled list and Debian Trixie stable versions of the proxy, GnuTLS, GPG and Poppler tools.
+These signals exclude updates and security pockets. Check those separately through signed-index drift. An unavailable or changed
+signal fails the metadata job. Check the upstream JSON and review any new revision before updating pins.
+
+Independent jobs retry the pinned Trixie Poppler build, Trixie curl build and source profiles,
+and Focal libpng installed regressions. Failures stay visible. Diagnostic artifacts expire after 30 days.
+No inputs come from the metadata feeds. Jobs use read-only repository permissions and cannot replace
+a maintained-branch push or authorize publication. Update or retire pins through PR review as blockers change.
