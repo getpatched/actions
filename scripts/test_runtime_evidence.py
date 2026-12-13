@@ -98,3 +98,92 @@ class ProofTests(unittest.TestCase):
                 apt.write_text("".join(records))
                 with self.assertRaises(ValueError):
                     plan(folder, policy, "candidate")
+
+
+class ReplayTests(unittest.TestCase):
+    def test_require_complete_consistent_pair(self):
+        import json
+        from pathlib import Path
+        import tempfile
+        from unittest.mock import patch
+        from runtime_evidence import sha256, PROFILES
+        from runtime_proof import plan, verify
+        from scan_inventory import TRIVY
+
+        source, target = "libpng1.6", "ubuntu-focal-amd64"
+        profile = PROFILES[source, target]
+        names = list(profile["original"])
+        versions = dict.fromkeys(names, "1.6.37-2")
+        version = "1.6.37-2+getpatched1"
+        asset = dict(name="original.dsc", bytes=1, sha256="d" * 64)
+        policy = dict(source=source, targetId=target, binaryPackages=names, version=version,
+                      baseVersion="1.6.37-2", baselineBinaryVersions=versions, descriptor=asset, sourceFiles=[])
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+
+            def save(name, value):
+                path = root / name
+                path.write_text(value if isinstance(value, str) else json.dumps(value))
+                return sha256(path)
+
+            consumer = root / "ci" / target / "compatibility.c"
+            consumer.parent.mkdir(parents=True)
+            consumer.write_text("test program")
+            snapshot = dict(baseImage="ubuntu:20.04", archiveSnapshot="20261025T000000Z", architecture="amd64")
+            config = save("packages.json", {"targets": {target: dict(snapshot, build={"containerPlatform": "linux/amd64"})}})
+            identity = dict(source=source, targetId=target, recipeCommit="a"*40, toolingCommit="a"*40)
+            scope = dict(baselineVersion="1.6.37-2", candidateVersion=version, baselineBinaryVersions=versions)
+            save("build-inputs.json", dict(identity, **snapshot, **scope, platformCommit="a"*40,
+                 platformPolicySha256=config, containerPlatform="linux/amd64", builderImageId="sha256:"+"a"*64,
+                 sourceAssets=[asset], binaryPackages=names, toolchainInventorySha256=save("build-toolchain.tsv", "gcc")))
+            save("installed-tests.txt", f"{target} {version} smoke compatibility\n")
+            save("signature-verification.txt", "Verified matching InRelease and Release.gpg signatures and detached APT source retrieval")
+            files = [source + "_" + version + ext for ext in (".dsc", ".debian.tar.xz", ".orig.tar.gz")]
+            save("signed-apt.txt", "".join("b"*64 + f"  ./{n}_{version}_amd64.deb\n" for n in names)
+                 + "".join("d"*64 + "  source/" + n + "\n" for n in files))
+            save("source-retrieval.txt", f"Verified source retrieval: {source}={version}\n"
+                 + "".join("d"*64 + "  ./" + n + "\n" for n in files))
+            scans, hashes = {}, {}
+            for phase in ("baseline", "candidate"):
+                inventory = ("a" if phase == "baseline" else "b") * 64
+                ids = [dict(ID=n+"@"+(versions[n] if phase == "baseline" else version)) for n in names]
+                raw = {"Results": [dict(Class="os-pkgs", Packages=ids)]}
+                scans[phase] = dict(inventorySha256=inventory, findings=[],
+                                    digest=save(f"vulnerability-{phase}.json", raw))
+                context = plan(root, policy, phase)
+                hashes[phase] = save(f"runtime-{phase}.json", dict(context=context, installed=context["packages"],
+                    exitCode=0, compilerVersion="9.4.0", compilerTarget=profile["triplet"],
+                    consumerSha256=sha256(consumer), executableSha256="a"*64, inventorySha256=inventory,
+                    library=dict(owner=profile["owner"], loaded="/lib/x86_64-linux-gnu/libpng16.so.16",
+                                 resolved=profile["resolved"], archiveMemberSha256="b"*64, sha256="b"*64)))
+            summary = dict(scope, target=target, databaseSha256="b"*64, scanner=TRIVY, scans=scans,
+                           newFindings=[], absentFromCandidateScan=[])
+            comparison = save("vulnerability-comparison.json", summary)
+            save("test-evidence.json", dict(identity, version=version, observed=32, minimum=32, format="automake",
+                 approvedSkips=[], pairedScan=True, compatibility=True, smoke=True,
+                 runtimeSha256=hashes, scanComparisonSha256=comparison))
+            with patch("runtime_proof.revision", return_value="a"*40), patch.dict(profile, consumerSha256=sha256(consumer)):
+                verify(root, policy, root, root)
+                for name in ("source-retrieval.txt", "installed-tests.txt", "runtime-baseline.json",
+                             "runtime-candidate.json", "signed-apt.txt", "build-toolchain.tsv",
+                             "vulnerability-comparison.json", "vulnerability-baseline.json"):
+                    path = root / name
+                    original = path.read_text()
+                    path.unlink()
+                    with self.subTest(missing=name), self.assertRaises(FileNotFoundError):
+                        verify(root, policy, root, root)
+                    path.write_text(original.replace("d"*64, "a"*64) if name == "source-retrieval.txt" else original + " ")
+                    with self.subTest(altered=name), self.assertRaises(ValueError):
+                        verify(root, policy, root, root)
+                    path.write_text(original)
+                tests = json.loads((root / "test-evidence.json").read_text())
+                for bad in (dict(summary, scanner="other"),
+                            dict(summary, scans=dict(scans, candidate=dict(scans["candidate"], inventorySha256="a"*64))),
+                            None):
+                    if bad is None:
+                        digest = save("vulnerability-candidate.json", {})
+                        bad = dict(summary, scans=dict(scans, candidate=dict(scans["candidate"], digest=digest)))
+                    tests["scanComparisonSha256"] = save("vulnerability-comparison.json", bad)
+                    save("test-evidence.json", tests)
+                    with self.assertRaises(ValueError):
+                        verify(root, policy, root, root)

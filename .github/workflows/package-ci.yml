@@ -129,6 +129,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
       - name: Require upstream and installed test evidence (${{ inputs.tooling_ref }})
+        id: verified_tests
         if: ${{ success() && !inputs.drift }}
         env:
           TARGET: ${{ matrix.target }}
@@ -148,6 +149,9 @@ jobs:
                   or any(data[k] is not True for k in ("smoke", "compatibility", "pairedScan"))):
               raise SystemExit("Required tests or paired scan missing for this build")
           print("Upstream evidence", data["format"], data["observed"], "approved skips", data["approvedSkips"])
+          if "runtimeSha256" in data:
+              with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+                  print("runtime=true", file=out)
           PYCODE
       - name: Validate required build evidence
         id: validate_build_evidence
@@ -181,6 +185,8 @@ jobs:
           path: |
             ${{ runner.temp }}/package-reports/build-inputs.json
             ${{ runner.temp }}/package-reports/runtime-*.json
+            ${{ steps.verified_tests.outputs.runtime == 'true' && format('{0}/package-reports/signed-apt.txt', runner.temp) || '' }}
+            ${{ steps.verified_tests.outputs.runtime == 'true' && format('{0}/package-reports/vulnerability-*.json', runner.temp) || '' }}
             ${{ runner.temp }}/package-reports/test-evidence.json
             ${{ runner.temp }}/package-reports/installed-tests.txt
             ${{ runner.temp }}/package-reports/build-toolchain.tsv

@@ -159,8 +159,8 @@ compiler, executable hash, package versions, architectures, archive hashes and t
 library initialized by the dynamic loader. It checks the resolved file against the
 owning package’s archive. This evidence covers that consumer process only.
 
-For an independent check, verify the GitHub digests of the test results and build
-inputs archives and unpack both into an empty reports directory. Check out the
+For an independent check, verify the GitHub digest of the required build inputs
+archive and unpack it into an empty reports directory. Check out the
 reviewed tooling, platform and recipe revisions from the run. Regenerate the
 policy with `recipe_ci.py` using the same target and repository, then run
 

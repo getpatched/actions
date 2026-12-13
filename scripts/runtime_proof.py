@@ -7,6 +7,7 @@ import subprocess
 
 from runtime_evidence import PROFILES, sha256
 import retry_evidence
+from scan_inventory import TRIVY, findings, installed_packages
 
 
 def validate_observation(report, context, profile, inventory):
@@ -70,6 +71,16 @@ def verify(reports, policy, platform, recipe):
     source, target = policy["source"], policy["targetId"]
     profile = PROFILES[source, target]
     retry_evidence.verify(reports, source, target, revision(recipe), revision(Path(__file__).parent))
+    expected_hook = f"{target} {policy['version']} smoke compatibility\n"
+    if (reports / "installed-tests.txt").read_text() != expected_hook:
+        raise ValueError("Wrong installed test record")
+    signed_sources = [line.replace("  source/", "  ./", 1)
+                      for line in (reports / "signed-apt.txt").read_text().splitlines() if "  source/" in line]
+    retrieved = (reports / "source-retrieval.txt").read_text().splitlines()[1:]
+    if (sorted(signed_sources) != sorted(retrieved)
+            or any(not re.fullmatch(r"[a-f0-9]{64}  \./[^/\s]+", line) for line in retrieved)
+            or len({line[68:] for line in retrieved}) != len(retrieved)):
+        raise ValueError("Source retrieval differs from signed test repository")
     inputs = json.loads((reports / "build-inputs.json").read_text())
     tests = json.loads((reports / "test-evidence.json").read_text())
     config = platform / "packages.json"
@@ -90,19 +101,30 @@ def verify(reports, policy, platform, recipe):
     if tests["scanComparisonSha256"] != sha256(comparison):
         raise ValueError("Mismatched paired inventory report")
     scans = json.loads(comparison.read_text())
-    if (scans["target"] != target or scans["baselineVersion"] != policy["baseVersion"]
+    if (scans["scanner"] != TRIVY or scans["target"] != target or scans["baselineVersion"] != policy["baseVersion"]
+            or scans["scans"]["baseline"]["inventorySha256"] == scans["scans"]["candidate"]["inventorySha256"]
             or scans["baselineBinaryVersions"] != policy["baselineBinaryVersions"]
             or scans["candidateVersion"] != policy["version"]
             or not re.fullmatch("[0-9a-f]{64}", scans["databaseSha256"])):
         raise ValueError("Scan scope mismatch")
+    observed = {}
     for phase in ("baseline", "candidate"):
         path = reports / f"runtime-{phase}.json"
         scan = scans["scans"][phase]
         if (tests["runtimeSha256"][phase] != sha256(path)
                 or scan["digest"] != sha256(reports / f"vulnerability-{phase}.json")):
             raise ValueError("Runtime or scan digest mismatch for " + phase)
-        validate_observation(json.loads(path.read_text()), plan(reports, policy, phase),
-                             profile, scan["inventorySha256"])
+        context = plan(reports, policy, phase)
+        raw = json.loads((reports / f"vulnerability-{phase}.json").read_text())
+        installed_packages(raw, {p["package"]: p["version"] for p in context["packages"]})
+        observed[phase] = findings(raw, policy["binaryPackages"])
+        if scan["findings"] != [list(item) for item in sorted(observed[phase])]:
+            raise ValueError("Inconsistent findings for " + phase)
+        validate_observation(json.loads(path.read_text()), context, profile, scan["inventorySha256"])
+    before, after = observed["baseline"], observed["candidate"]
+    if (scans["newFindings"] != [list(item) for item in sorted(after - before)]
+            or scans["absentFromCandidateScan"] != [list(item) for item in sorted(before - after)]):
+        raise ValueError("Inconsistent scan comparison")
 
 
 if __name__ == "__main__":
