@@ -24,7 +24,7 @@ POSITIVE = re.compile(
     r"ok [1-9]\d* (?:-|/)|PASS:\s+\S)"
 )
 FAILURE = re.compile(
-    r"^(?:Test \S+ failed\.|make(?:\[\d+\])?: \[[^\]]*:\s*[^\]]*(?:test|check|fate)[^\]]*\] Error \d+ \(ignored\)|"
+    r"^(?:Test \S+ failed\.|make(?:\[\d+\])?: \[[^\]]*:\s*[^\]]*(?:test|check|fate)[^\]]*\] .+ \(ignored\)|"
     r"\[ *FAILED *\]|FAILED \(|Timeout:\s+[1-9]|Unexpected Pass:\s+[1-9]|"
     r"FAIL-IGNORED\b|IGNORED: failed tests:|The following tests FAILED:|(?:FAIL!|XPASS|XFAIL|SKIP)\s+:|"
     r"(?:FAIL|XPASS):\s+\S+|(?i:not ok(?:\s|$))|# (?:FAIL|XPASS|ERROR):\s+[1-9]|"
@@ -33,7 +33,7 @@ FAILURE = re.compile(
     r"(?:=+\s+)?(?:\d+ passed, )?[1-9]\d* (?:failed|errors?)\b)"
 )
 SKIP = re.compile(
-    r"^(?:YOU HAVE [1-9]\d* DISABLED TEST|Expected Fail:\s+[1-9]|"
+    r"^(?:(?i:1\.\.0\s*#\s*skip\b)|YOU HAVE [1-9]\d* DISABLED TEST|Expected Fail:\s+[1-9]|"
     r"OK \(.*(?:skipped|expected failures)=[1-9]|# (?:SKIP|XFAIL):\s+[1-9]|(?:SKIP|XFAIL):\s+|Skipped:\s+[1-9]|"
     r"test \d+ SKIPPED:|TESTINFO: [1-9]\d* tests were skipped|"
     r"\[ *SKIPPED *\]|.*\*\*\*(?:Skipped|Not Run)|"
@@ -52,7 +52,13 @@ def plan(root, target, recipe_path):
                     if s.strip() and not s.lstrip().startswith("#")]
         if any(re.match(r"^(?:exit|return)(?:\s+0)?(?:\s*;|$)", cmd) for cmd in commands):
             raise ValueError(f"Early success in {name}")
-        if not any(not re.fullmatch(r"(?:set .+|true|:|(?:exit|return)(?: 0)?|echo .*|printf .*)", cmd) for cmd in commands):
+        # Lint common placeholders. Reviewing arbitrary shell and delegated helpers
+        # for meaningful assertions remains the responsibility of recipe reviewers.
+        if any(re.match(r"set\s+\+\w*e", cmd) or
+               (re.search(r"\|\|\s*(true|:)(?:\s|$)", cmd) and not re.match(r"(?:wait|kill)\s", cmd))
+               for cmd in commands):
+            raise ValueError(f"Suppressed failure in {name}")
+        if not any(not re.fullmatch(r"(?:set .+|true(?: .*)?|:(?: .*)?|(?:exit|return)(?: 0)?|echo .*|printf .*)", cmd) for cmd in commands):
             raise ValueError(f"Empty {name}")
     choices = [name for name in ("upstream-tests.json", "upstream.sh", "native-tests.json")
                if (root / folder / name).exists() or (root / folder / name).is_symlink()]

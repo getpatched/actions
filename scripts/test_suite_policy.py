@@ -48,7 +48,8 @@ class TestPolicy(unittest.TestCase):
             self.resolve()
 
     def test_placeholder(self):
-        for command in ["exit 0 # TODO", "true # pending", "exit 0\ntest -f example", "exit 0; test -f example"]:
+        for command in ["false || true", "set +e\nfalse\necho success", ': "TODO check"',
+                        "exit 0 # TODO", "true # pending", "exit 0\ntest -f example", "exit 0; test -f example"]:
             (self.ci / "compatibility.sh").write_text("#!/bin/bash\nset -eu\n" + command + "\n")
             with self.subTest(command=command), self.assertRaises(ValueError):
                 self.resolve()
