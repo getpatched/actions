@@ -68,7 +68,8 @@ class Applicability(unittest.TestCase):
         for first, second in [(gnutls, openssl), ("", gnutls), (openssl, openssl)]:
             with self.assertRaises(ValueError):
                 verify(first, second)
-        for extra in ("FAIL: 5", "SKIP: unexpected", "GP-CURL-PASS 1",
+        for extra in ("1: exit FAILED", "** MEMORY FAILURE", "FAIL 1: test", "GnuTLS SRP client: supported",
+                      "FAIL: 5", "SKIP: unexpected", "GP-CURL-PASS 1",
                       "RUN: failed to start the HTTP/3 server", "GP-PREPARE: FAIL: unexpected"):
             with self.assertRaises(ValueError):
                 verify(openssl, gnutls, extra)

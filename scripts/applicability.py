@@ -63,7 +63,9 @@ class Harness:
     def observe(self, line):
         if re.search(r"TESTFAIL:|FAIL-RETRIED|FAIL-IGNORED|(?:IGNORED|RETRIED): failed tests:|\*\* ALERT! memory tracking", line):
             raise ValueError("Failed or retried curl case")
-        if line.startswith("RUN: failed to start"):
+        if re.search(r"\bFAILED\b|\*\* MEMORY FAILURE|^FAIL(?:\s+\d+)?[: ]", line):
+            raise ValueError("Curl failure diagnostic")
+        if "RUN: failed to start" in line:
             raise ValueError("Curl server startup failed")
         if match := re.fullmatch(r"make\[3\]: Entering directory '/build/source/debian/build(-gnutls)?/tests'", line):
             backend = "native-gnutls" if match[1] else "native-openssl"
@@ -72,8 +74,11 @@ class Harness:
                 raise ValueError("Unexpected curl backend")
             self.entered = backend
         if line.startswith("GnuTLS SRP client:"):
-            if len(self.done) == len(self.profiles):
+            if (len(self.done) == len(self.profiles) and "native-gnutls" in self.done
+                    and line == "GnuTLS SRP client: unimplemented"):
                 return False  # The additional am-test suite prints the probe again.
+            if len(self.done) == len(self.profiles):
+                raise ValueError("Unexpected additional probe")
             name = self.profiles[len(self.done)][0]
             if (self.probe or line != "GnuTLS SRP client: unimplemented"
                     or name not in ("gnutls", "native-gnutls")):
