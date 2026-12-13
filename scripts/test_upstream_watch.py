@@ -1,9 +1,17 @@
 import unittest
+from pathlib import Path
 
 from upstream_watch import FEEDS, inspect
 
 
 class Signals(unittest.TestCase):
+    def test_libpng_watch_is_metadata_only_while_baseline_is_on_hold(self):
+        workflow = (Path(__file__).resolve().parents[1] / ".github/workflows/upstream-watch.yml").read_text()
+        self.assertIn("libpng-issue", FEEDS)
+        self.assertIn("scripts/upstream_watch.py", workflow)
+        self.assertNotIn("getpatched/packaging-libpng1.6", workflow)
+        self.assertNotIn("package: libpng1.6", workflow)
+
     def test_scoped_metadata(self):
         def fetch(url):
             if "issues/" in url:
