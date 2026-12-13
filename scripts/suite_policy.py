@@ -155,6 +155,7 @@ class Evidence:
         self.errors = []
         self.skips = set()
         self.preparation = None
+        self.harness = None
 
     def observe(self, text):
         if text.startswith("GP-PREPARE: "):
@@ -167,6 +168,8 @@ class Evidence:
             return
         line = re.sub(r"\x1b\[[0-9;]*m", "", text).strip()
         line = re.sub(r"^\d+:\s+", "", line)
+        if self.harness and self.phase == "build" and self.harness.observe(line):
+            return
         fmt = self.selected["format"]
         if self.phase == "build" and fmt == "commands" and line.startswith("Running upstream suite: "):
             if self.automake:
@@ -218,6 +221,8 @@ class Evidence:
             self.positive.add(self.suite)
 
     def finish_phase(self):
+        if self.harness:
+            self.harness.finish()
         if self.preparation is not None:
             self.preparation.finish_phase()
         if self.automake:

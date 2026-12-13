@@ -143,12 +143,26 @@ with `source`, `targetId`, exact candidate `version`, `lineSha256` of the
 trimmed output line without its newline or ANSI color codes, `phase` (build),
 `suite` (the upstream command name or `native` for the distribution build), `reason`, `review`
 (the PR URL) and an ISO `expires` date. No exceptions ship by default.
-Only a single named SKIP line in a named suite can be approved. Repeats,
-aggregate skips, ignored failures and JUnit skips always fail.
+Under that rule only a single named SKIP line in a named suite can be approved. Repeats,
+unreconciled aggregate skips, ignored failures and JUnit skips always fail.
 
 The required artifact includes `test-evidence.json` and `installed-tests.txt`.
 These describe package functionality. Platform separately tests security
 regressions on installed baseline and candidate images before release.
+
+### Curl test applicability
+
+The [reviewed inventory](scripts/curl-trixie.json) applies only to the exact Debian Trixie amd64 curl
+source descriptor, candidate version and profile matrix. Keep its review and expiry current. Every other
+target retains the default policy. For each profile review upstream feature prerequisites and the distro
+configuration. Require every applicable ID to pass. Document the reason, alternative coverage or remaining
+gap for each excluded ID. A server startup error, test failure or retry is never a feature exclusion.
+
+The [parser](scripts/applicability.py) checks both distribution backends separately. It also checks each
+baseline and patched profile against the same rules. Complete upstream ID lists, reasons, explicit passes,
+totals and inventory hash must agree. Check the per-profile cases in `coverage.json` and the
+`nativeApplicability` section of `test-evidence.json`. Exclusions remain visible and never count as passes.
+These checks leave JUnit, installation, scans and Platform release requirements in force.
 
 ### Supplemental source comparisons
 
@@ -164,7 +178,7 @@ It runs once per phase as an unprivileged user in separate offline containers fr
 The working directory is the unpacked distro source, with recipe patches added only in the patched phase.
 Write one tab-separated `case <ID>` line per expected test before execution. Then emit one `pass <ID>` or
 `fail|skip|disabled|unavailable <ID> <reason-slug>` per test. Use short stable IDs and lower-case reason slugs.
-No case may be missing, skipped, duplicated, failed, added or removed between phases. A nonzero exit also fails.
+By default every ID must pass both phases. Missing, duplicate, failed or changed IDs always block the job. A nonzero exit also fails.
 Inspect the source-coverage artifact for the two inventories, outcomes, errors, build inputs and changed passes.
 This adds a required CI check. It cannot replace native package tests, installed checks, scans or release evidence.
 Drift checks query signed indexes only.
