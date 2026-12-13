@@ -18,13 +18,14 @@ NATIVE = {
 # Only count harness results after the upstream runner announces a command.
 POSITIVE = re.compile(
     r"^(?:# PASS:\s+[1-9]|\[ +PASSED +\] [1-9]\d* tests?\.|"
-    r"dictionary tests succeeded [1-9]|Totals: [1-9]\d* passed, 0 failed, 0 skipped|"
+    r"testing 2 byte char in document: 1 2 3 4 done$|dictionary tests succeeded [1-9]|Totals: [1-9]\d* passed, 0 failed, 0 skipped|"
     r"Ok:\s+[1-9]|100% tests passed, 0 tests failed out of [1-9]|"
     r"(?:=+\s+)?[1-9]\d* passed in |\[ +PASSED +\] [1-9]\d* test\(s\)|"
     r"ok [1-9]\d* (?:-|/)|PASS:\s+\S)"
 )
 FAILURE = re.compile(
     r"^(?:Test \S+ failed\.|make(?:\[\d+\])?: \[[^\]]*:\s*[^\]]*(?:test|check|fate)[^\]]*\] Error \d+ \(ignored\)|"
+    r"\[ *FAILED *\]|FAILED \(|Timeout:\s+[1-9]|Unexpected Pass:\s+[1-9]|"
     r"FAIL-IGNORED\b|IGNORED: failed tests:|The following tests FAILED:|FAIL! +:|"
     r"(?:FAIL|XPASS):\s+\S+|not ok\s+\d+|# (?:FAIL|XPASS|ERROR):\s+[1-9]|"
     r"\d+% tests passed, [1-9]\d* tests failed|Fail:\s+[1-9]|"
@@ -36,7 +37,7 @@ SKIP = re.compile(
     r"test \d+ SKIPPED:|TESTINFO: [1-9]\d* tests were skipped|"
     r"\[ *SKIPPED *\]|.*\*\*\*(?:Skipped|Not Run)|"
     r"Totals: .* [1-9]\d* (?:skipped|blacklisted)|(?:=+\s+)?(?:\d+ passed, )?[1-9]\d* (?:skipped|xfailed)\b|"
-    r"ok \d+ .*#\s*(?:SKIP|TODO)\b)"
+    r"(?i:ok \d+ .*#\s*(?:skip|todo)\b))"
 )
 
 
@@ -62,7 +63,13 @@ def plan(root, target, recipe_path):
             raise ValueError("Expected a supported native format and positive minimum")
         return record
     if path.name == "upstream-tests.json":
-        return {"format": "commands", "minimum": len(load_suites(path))}
+        suites = load_suites(path)
+        if any(type(s.get("setup", False)) is not bool for s in suites):
+            raise ValueError("Expected boolean setup flag")
+        required = [s["name"] for s in suites if not s.get("setup")]
+        if not required:
+            raise ValueError("Upstream commands must include tests")
+        return {"format": "commands", "minimum": len(suites), "requiredSuites": required}
     if not path.read_text().strip():
         raise ValueError("Empty upstream.sh")
     return {"format": "junit", "minimum": 1}
@@ -96,7 +103,7 @@ class Evidence:
             Path(__file__).with_name("approved-skips.json").read_text())
         self.native = 0
         self.phase = "build"
-        self.suite = None
+        self.suite = "native"
         self.positive = set()
         self.errors = []
         self.skips = set()
@@ -105,10 +112,8 @@ class Evidence:
         line = re.sub(r"\x1b\[[0-9;]*m", "", text).strip()
         line = re.sub(r"^\d+:\s+(?=(?:Totals:|FAIL!|SKIP))", "", line)
         fmt = self.selected["format"]
-        if line.startswith("Running upstream suite: "):
+        if self.phase == "build" and fmt == "commands" and line.startswith("Running upstream suite: "):
             self.suite = line.removeprefix("Running upstream suite: ")
-        elif self.suite and POSITIVE.match(line):
-            self.positive.add(self.suite)
         if fmt in NATIVE and (match := re.fullmatch(NATIVE[fmt], line)):
             self.native += 1 if fmt == "fate" else int(match[1])
         curl = re.match(r"^TESTDONE: (\d+) tests out of (\d+) reported OK", line)
@@ -131,11 +136,16 @@ class Evidence:
                 if len(self.errors) < 10:
                     self.errors.append(f"Unapproved skip {digest}: {line[:160]}")
 
+        elif self.suite and POSITIVE.match(line):
+            self.positive.add(self.suite)
+
     def verify(self, reports):
         if self.errors:
             raise ValueError("Test evidence rejected: " + repr(self.errors))
-        if self.selected["format"] == "commands" and not self.positive:
-            raise ValueError("No passing upstream harness results in command output")
+        if self.selected["format"] == "commands":
+            missing = set(self.selected["requiredSuites"]) - self.positive
+            if missing:
+                raise ValueError(f"No passing upstream harness results for {sorted(missing)}")
         count = (junit_cases(reports / "upstream-junit.xml")
                  if self.selected["format"] in ("junit", "commands") else self.native)
         if count < self.selected["minimum"]:
