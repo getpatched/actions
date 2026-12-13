@@ -109,6 +109,33 @@ class ProofTests(unittest.TestCase):
                     plan(folder, policy, "candidate")
 
 
+class SourceDocumentTests(unittest.TestCase):
+    def test_build_uses_both_platform_documents(self):
+        from pathlib import Path
+        from unittest.mock import Mock, patch
+        from runtime_proof import source_documents
+        import tempfile
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+            (root / "packages.json").write_text("{}")
+            full = {"policy": {"release": "focal"}}
+            shared = Mock()
+            shared.load_recipe.return_value = full
+            shared.build_source_provenance.return_value = {"recipeCommit": "a"*40}
+            check = Mock()
+            inputs = dict(recipeCommit="a"*40, platformPolicySha256="b"*64, sourceAssets=["orig"])
+            policy = dict(targetId="ubuntu-focal-amd64")
+            with patch.dict("sys.modules", package_recipe=shared, installed_runtime=check):
+                docs = source_documents(root, root, policy, inputs)
+                with self.assertRaisesRegex(ValueError, "test assets"):
+                    source_documents(root, root, policy, dict(inputs, testAssets=[{"name": "unknown"}]))
+            shared.load_recipe.assert_called_once_with(root, {}, policy["targetId"])
+            check.check_policy.assert_called_once_with(full, policy)
+            shared.build_source_provenance.assert_called_once_with(root, full, "a"*40, "b"*64, ["orig"], [])
+            self.assertEqual(docs["runtime-policy.json"], '{\n  "release": "focal"\n}\n')
+            self.assertIn("a"*40, docs["runtime-provenance.json"])
+
+
 class ReplayTests(unittest.TestCase):
     def test_require_complete_consistent_pair(self):
         import json
@@ -182,9 +209,14 @@ class ReplayTests(unittest.TestCase):
             save("test-evidence.json", dict(identity, version=version, observed=32, minimum=32, format="automake",
                  approvedSkips=[], pairedScan=True, compatibility=True, smoke=True,
                  runtimeSha256=hashes, scanComparisonSha256=comparison))
-            with patch("runtime_proof.revision", return_value="a"*40), patch.dict(profile, consumerSha256=sha256(consumer)):
+            docs = {"runtime-policy.json": "{}\n", "runtime-provenance.json": "{}\n"}
+            for name, value in docs.items():
+                save(name, value)
+            with patch("runtime_proof.revision", return_value="a"*40), patch.dict(profile, consumerSha256=sha256(consumer)), \
+                    patch("runtime_proof.source_documents", return_value=docs):
                 verify(root, policy, root, root)
                 for name in ("source-retrieval.txt", "installed-tests.txt", "runtime-baseline.json",
+                             "runtime-policy.json", "runtime-provenance.json",
                              "runtime-candidate.json", "signed-apt.txt", "build-toolchain.tsv",
                              "vulnerability-comparison.json", "vulnerability-baseline.json"):
                     path = root / name

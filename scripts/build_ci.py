@@ -380,10 +380,17 @@ def main():
                 case_matrix.run_pair(comparison, build_inputs, reports, execute, rules)
                 return
             stage(reports, "start build container")
+            source_policy = source_provenance = args.policy.resolve()
+            if runtime:
+                for name, data in runtime_proof.source_documents(platform, recipe, policy, build_inputs).items():
+                    write_report(reports / name, data)
+                source_policy = reports / "runtime-policy.json"
+                source_provenance = reports / "runtime-provenance.json"
             try:
                 run_recipe("docker", "run", "--name", job, "--platform", platform_arg,
                     *isolated, *offline_resolver_config(temp),
-                    *mount(recipe, "/recipe"), *mount(args.policy.resolve(), "/policy.json"),
+                    *mount(recipe, "/recipe"), *mount(source_policy, "/policy.json"),
+                    *mount(source_provenance, "/provenance.json"),
                     *mount(temp / "source", "/originals"), *mount(script_dir / "build.sh", "/build.sh"),
                     *(mount(temp / "test-assets", "/test-assets") if assets else []),
                     *mount(script_dir / "fixture_data.py", "/fixture_data.py"),

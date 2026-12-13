@@ -5,9 +5,11 @@ import json
 from pathlib import Path
 import re
 import subprocess
+import sys
 
 from runtime_evidence import PROFILES, sha256
 import retry_evidence
+from test_assets import load_assets
 from scan_inventory import TRIVY, findings, installed_packages
 
 
@@ -110,6 +112,32 @@ def validate_toolchain(inventory, architecture, compiler):
         raise ValueError("Missing or mismatched build compiler")
 
 
+def source_documents(platform, recipe, policy, inputs):
+    """Recreate both inputs to Platform's Debian source materializer."""
+    sys.path.insert(0, str(platform.resolve() / "scripts"))
+    try:
+        from installed_runtime import check_policy
+        from package_recipe import build_source_provenance, load_recipe, recipe_path
+    finally:
+        sys.path.pop(0)
+    path = f"ci/{policy['targetId']}/test-assets.json"
+    assets = []
+    if (recipe / path).exists() or (recipe / path).is_symlink():
+        assets = load_assets(recipe_path(recipe, path))
+    if inputs.get("testAssets", []) != assets:
+        raise ValueError("Wrong pinned test assets")
+    config = json.loads((platform / "packages.json").read_text())
+    reviewed = load_recipe(recipe, config, policy["targetId"])
+    check_policy(reviewed, policy)
+    provenance = build_source_provenance(
+        recipe, reviewed, inputs["recipeCommit"], inputs["platformPolicySha256"],
+        inputs["sourceAssets"], assets)
+    return {
+        "runtime-policy.json": json.dumps(reviewed["policy"], indent=2) + "\n",
+        "runtime-provenance.json": json.dumps(provenance, indent=2) + "\n",
+    }
+
+
 def verify(reports, policy, platform, recipe):
     """Recheck a complete pair using the original checkouts and validated recipe policy."""
     source, target = policy["source"], policy["targetId"]
@@ -140,6 +168,9 @@ def verify(reports, policy, platform, recipe):
             or inputs["baselineVersion"] != policy["baseVersion"] or inputs["candidateVersion"] != policy["version"]
             or sha256(recipe / "ci" / target / "compatibility.c") != profile["consumerSha256"]):
         raise ValueError("Runtime proof does not match pinned inputs")
+    for name, expected in source_documents(platform, recipe, policy, inputs).items():
+        if (reports / name).read_bytes() != expected.encode():
+            raise ValueError("Mismatched source materialization input " + name)
     comparison = reports / "vulnerability-comparison.json"
     if tests["scanComparisonSha256"] != sha256(comparison):
         raise ValueError("Mismatched paired inventory report")
