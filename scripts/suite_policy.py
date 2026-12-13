@@ -41,6 +41,16 @@ SKIP = re.compile(
 )
 
 
+def build_user(root, target, recipe_path):
+    relative = f"ci/{target}/build-user.txt"
+    path = root / relative
+    if not path.exists() and not path.is_symlink():
+        return "root"
+    if recipe_path(root, relative).read_bytes() not in (b"gpbuild", b"gpbuild\n"):
+        raise ValueError("Expected gpbuild in build-user.txt")
+    return "gpbuild"
+
+
 def plan(root, target, recipe_path):
     folder = f"ci/{target}"
     for path in ("ci", folder):

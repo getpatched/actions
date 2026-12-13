@@ -14,7 +14,7 @@ import tarfile
 import tempfile
 import uuid
 
-from suite_policy import Evidence, distro_results, plan
+from suite_policy import Evidence, build_user, distro_results, plan
 
 
 def run(*command):
@@ -79,6 +79,17 @@ def docker_cleanup(*command):
 
 def mount(source, destination):
     return ["--mount", f"type=bind,src={source},dst={destination},readonly"]
+
+
+def build_invocation(account, script_dir, build_inputs):
+    """Keep the recorded build identity and container entry point together."""
+    if account == "root":
+        return [], ["bash", "/build.sh"]
+    if account != "gpbuild":
+        raise ValueError("Unexpected build account")
+    build_inputs["buildUser"] = account
+    return (mount(script_dir / "unprivileged.sh", "/unprivileged.sh"),
+            ["bash", "/unprivileged.sh", "bash", "/build.sh"])
 
 
 def stage(reports, name):
@@ -225,6 +236,7 @@ def main():
     source_client = image + "-source-client"
     stage(reports, "test configuration")
     evidence = Evidence(policy, plan(recipe, target, recipe_path))
+    account = build_user(recipe, target, recipe_path)
     relative = f"ci/{target}/autopkgtest.sh"
     if (recipe / relative).exists() or (recipe / relative).is_symlink():
         recipe_path(recipe, relative)
@@ -264,6 +276,7 @@ def main():
                 "platformPolicySha256": hashlib.sha256(platform_policy).hexdigest(),
                 "sourceAssets": source_assets,
             }
+            identity_mounts, entry = build_invocation(account, script_dir, build_inputs)
             if snapshots is not None:
                 del build_inputs["archiveSnapshot"]
                 build_inputs["archiveSnapshots"] = snapshots
@@ -318,7 +331,7 @@ def main():
                     *mount(script_dir / "fixture_data.py", "/fixture_data.py"),
                     *mount(script_dir / "upstream_tests.py", "/upstream_tests.py"),
                     *mount(platform / "verification/materialize-package.py", "/materialize-package.py"),
-                    builder_id, "bash", "/build.sh", target, evidence=evidence)
+                    *identity_mounts, builder_id, *entry, target, evidence=evidence)
             finally:
                 record_container_report(job, temp, reports, "stage", 128)
                 record_container_report(job, temp, reports, "upstream-junit.xml", 2 * 1024 * 1024)

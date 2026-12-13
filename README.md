@@ -93,6 +93,14 @@ actually execute. A download or checksum failure fails CI with its own stage.
 The uploaded `test-assets.json` report records the verified pins; it does not
 claim that a suite ran or passed.
 
+For a package that supports unprivileged builds, put the single line `gpbuild`
+in `ci/<target>/build-user.txt` to run Package CI source packaging, distribution
+tests and extra upstream hooks as a dedicated user inside the offline container.
+This is useful for test harnesses that refuse to run as root. The build-input
+report records this choice. Omitting the file keeps the default root builder.
+The clean APT installation runs in a separate container. This option applies
+to package CI only. Confirm matching support before onboarding a release target.
+
 For a distribution build that expects a sibling `test/unittestcases` directory,
 name the pinned gzip tarball `test-data.tar.gz`. Before the distribution tests,
 the offline builder copies regular files below `<root>/unittestcases/` and
