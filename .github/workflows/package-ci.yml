@@ -180,6 +180,7 @@ jobs:
           name: package-build-inputs-${{ matrix.target }}-${{ github.run_attempt }}
           path: |
             ${{ runner.temp }}/package-reports/build-inputs.json
+            ${{ runner.temp }}/package-reports/runtime-*.json
             ${{ runner.temp }}/package-reports/test-evidence.json
             ${{ runner.temp }}/package-reports/installed-tests.txt
             ${{ runner.temp }}/package-reports/build-toolchain.tsv
