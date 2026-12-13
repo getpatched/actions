@@ -20,6 +20,9 @@ def validate_url(url):
     if not isinstance(url, str):
         raise ValueError("Test asset URL must be a string")
     parsed = urllib.parse.urlsplit(url)
+    if re.fullmatch(r"https://deb\.debian\.org/debian/pool/main/[a-z0-9]+/[a-z0-9][a-z0-9+.-]*/"
+                    r"[a-z0-9][a-z0-9+.-]*_[a-zA-Z0-9+~.-]+\.orig\.tar\.(?:xz|gz|bz2)", url):
+        return url
     if (parsed.scheme != "https" or parsed.hostname not in ORIGINS
             or parsed.username is not None or parsed.password is not None
             or parsed.port not in (None, 443) or parsed.fragment):

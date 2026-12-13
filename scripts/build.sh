@@ -21,6 +21,12 @@ echo "build and distro tests" > /reports/stage
 if [[ -f /test-assets/test-data.tar.gz ]]; then
   python3 -I /fixture_data.py "$1"
 fi
+prepare="/recipe/ci/$1/prepare-tests.sh"
+if [[ -f "$prepare" ]]; then
+  test "$(id -u)" -ne 0
+  bash -euo pipefail "$prepare" native 2>&1 | sed 's/^/GP-PREPARE: /'
+  printf '\n'
+fi
 dpkg-buildpackage -b -us -uc -j1
 cp /build/*.buildinfo /reports/
 config="/recipe/ci/$1/upstream-tests.json"
@@ -33,6 +39,7 @@ if [[ -f "$config" || -f "$hook" ]]; then
   # dpkg-buildpackage may unapply quilt patches during its after-build hook.
   echo "patch" > /reports/stage
   dpkg-source --before-build .
+  [[ ! -e /reports/upstream-junit.xml && ! -L /reports/upstream-junit.xml ]] || exit 1
   echo "additional upstream tests" > /reports/stage
   if [[ -f "$config" ]]; then
     python3 /upstream_tests.py --config "$config" --report /reports/upstream-junit.xml
