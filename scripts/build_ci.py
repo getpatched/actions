@@ -270,6 +270,7 @@ def main():
             if assets:
                 stage(reports, "test data download and checksum verification")
                 download_assets(assets, temp / "test-assets")
+                build_inputs["testAssets"] = assets
                 (reports / "test-assets.json").write_text(json.dumps(
                     {"schemaVersion": 1, "verified": True, "assets": assets}, indent=2) + "\n")
             stage(reports, "pinned build environment")
@@ -314,6 +315,7 @@ def main():
                     *mount(recipe, "/recipe"), *mount(args.policy.resolve(), "/policy.json"),
                     *mount(temp / "source", "/originals"), *mount(script_dir / "build.sh", "/build.sh"),
                     *(mount(temp / "test-assets", "/test-assets") if assets else []),
+                    *mount(script_dir / "fixture_data.py", "/fixture_data.py"),
                     *mount(script_dir / "upstream_tests.py", "/upstream_tests.py"),
                     *mount(platform / "verification/materialize-package.py", "/materialize-package.py"),
                     builder_id, "bash", "/build.sh", target, evidence=evidence)
