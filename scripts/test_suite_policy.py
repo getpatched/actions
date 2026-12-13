@@ -187,12 +187,23 @@ class TestPolicy(unittest.TestCase):
                 evidence.observe(row)
                 self.assertTrue(evidence.errors)
 
+    def test_truncated_installed_summary(self):
+        evidence = Evidence(POLICY, NATIVE)
+        evidence.phase = "installed"
+        evidence.observe("# TOTAL: 2")
+        evidence.observe("# PASS: 1")
+        with self.assertRaisesRegex(ValueError, "Truncated"):
+            evidence.finish_phase()
+
     def test_junit(self):
         path = self.root / "upstream-junit.xml"
         path.write_text('<testsuite tests="1" ignored="1"><testcase name="x"/></testsuite>')
         with self.assertRaises(ValueError):
             junit_cases(path)
-        for cases in ('', '<testcase skipped="true"/>', '<testcase><failure/></testcase>', '<testcase><skipped/></testcase>',
+        path.write_text('<testsuites><testsuite tests="0"/><testcase name="stray"/></testsuites>')
+        with self.assertRaises(ValueError):
+            junit_cases(path)
+        for cases in ('<testcase><failure xmlns="urn:x"/></testcase>', '', '<testcase skipped="true"/>', '<testcase><failure/></testcase>', '<testcase><skipped/></testcase>',
                       '<testcase status="failed"/>', '<testcase status="error"/>', '<testcase status="ignored"/>',
                       '<testcase status="notrun"/>' , '<testcase/><testcase/>'):
             path.write_text(f'<testsuite tests="1">{cases}</testsuite>')

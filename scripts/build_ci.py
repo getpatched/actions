@@ -397,8 +397,7 @@ def main():
                     install,
                     "bash", "/smoke.sh", target, policy["version"],
                     " ".join(smoke_dependencies), *binaries, evidence=evidence)
-                if evidence.errors:
-                    raise ValueError("Installed tests rejected: " + repr(evidence.errors))
+                evidence.finish_phase()
                 export_file(install, "/reports/installed-tests.txt", reports / "installed-tests.txt", 4096)
                 if (reports / "installed-tests.txt").read_text() != f"{target} {policy['version']} smoke compatibility\n":
                     raise ValueError("Missing installed test evidence")

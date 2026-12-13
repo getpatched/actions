@@ -101,7 +101,16 @@ def junit_cases(path):
         raise ValueError("Expected JUnit")
     if root.tag == "testsuites" and not root.findall("testsuite"):
         raise ValueError("Missing suites")
+    allowed = {
+        "testsuites": {"testsuite"},
+        "testsuite": {"testcase", "properties", "system-out", "system-err"},
+        "testcase": {"properties", "system-out", "system-err"},
+        "properties": {"property"},
+    }
     for item in root.iter():
+        if any(child.tag not in allowed.get(item.tag, ()) for child in item) or any(
+                "}" in key for key in item.attrib):
+            raise ValueError("Unexpected JUnit structure or namespace")
         if (item.tag in ("error", "failure", "skipped", "ignored", "disabled")
                 or item.get("status", "passed").lower() not in ("passed", "run", "success", "ok")
                 or item.get("result", "passed").lower() not in ("passed", "completed", "success", "ok")):
@@ -185,11 +194,14 @@ class Evidence:
         elif self.suite and self.suite != "native" and POSITIVE.match(line):
             self.positive.add(self.suite)
 
-    def verify(self, reports):
+    def finish_phase(self):
         if self.automake:
             raise ValueError("Truncated Automake summary")
         if self.errors:
             raise ValueError("Test evidence rejected: " + repr(self.errors))
+
+    def verify(self, reports):
+        self.finish_phase()
         if self.selected["format"] == "commands":
             missing = set(self.selected["requiredSuites"]) - self.positive
             if missing:
