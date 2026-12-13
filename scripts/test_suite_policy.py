@@ -2,6 +2,7 @@ from datetime import date, timedelta
 import hashlib
 import json
 from pathlib import Path
+import subprocess
 import tempfile
 import unittest
 
@@ -65,6 +66,8 @@ class TestPolicy(unittest.TestCase):
                      "ok 1 - case # skip unsupported", "[  FAILED  ] 1 test, listed below:",
                      "FAILED (failures=1)", "Timeout: 1",
                      "YOU HAVE 1 DISABLED TEST", "Expected Fail: 1", "not ok - remaining case",
+                     "4: ok 2 - one # SKIP not configured", "2 passed, 1 xpassed in 0.4s",
+                     "test1  SKIP Test requires container", "test1  FAIL actual failure",
                      "23% tests passed, 47 tests failed out of 61", "# SKIP:  1", "# FAIL:  1",
                      "TESTDONE: 1655 tests out of 1656 reported OK: 99%", "Totals: 1 passed, 5 failed, 0 skipped",
                      "TESTINFO: 194 tests were skipped due to these restraints:", "No tests were found!!!"):
@@ -125,9 +128,23 @@ class TestPolicy(unittest.TestCase):
         path.write_text(json.dumps(dict(schemaVersion=1, suites=[suite, dict(name="cases", command=["make", "check"])])))
         self.assertEqual(self.resolve()["requiredSuites"], ["cases"])
 
+    def test_hook_failure_cannot_be_masked_by_successful_write(self):
+        for name, argument in (("build", '"$hook"'), ("smoke", '"/recipe/ci/$target/autopkgtest.sh"')):
+            script = Path(__file__).with_name(name + ".sh").read_text()
+            invocation, = [line.strip() for line in script.splitlines() if line.strip().endswith(argument)
+                           and line.strip().startswith("bash ")]
+            hook = self.root / "example.sh"
+            hook.write_text("false | true\necho success\n")
+            result = subprocess.run([*invocation.split()[:-1], hook], capture_output=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertFalse(result.stdout)
+
     def test_junit(self):
         path = self.root / "upstream-junit.xml"
-        for cases in ('', '<testcase><failure/></testcase>', '<testcase><skipped/></testcase>',
+        path.write_text('<testsuite tests="1" ignored="1"><testcase name="x"/></testsuite>')
+        with self.assertRaises(ValueError):
+            junit_cases(path)
+        for cases in ('', '<testcase skipped="true"/>', '<testcase><failure/></testcase>', '<testcase><skipped/></testcase>',
                       '<testcase status="failed"/>', '<testcase status="error"/>', '<testcase status="ignored"/>',
                       '<testcase status="notrun"/>' , '<testcase/><testcase/>'):
             path.write_text(f'<testsuite tests="1">{cases}</testsuite>')

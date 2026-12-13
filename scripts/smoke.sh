@@ -45,7 +45,7 @@ printf 'Compatibility hook passed for %s (%s)\n' "$target" "$version" > /reports
 if [[ -f /recipe/ci/$target/autopkgtest.sh ]]; then
   echo "installed distro tests" > /reports/stage
   echo "::group::Run installed distro tests"
-  bash "/recipe/ci/$target/autopkgtest.sh"
+  bash -euo pipefail "/recipe/ci/$target/autopkgtest.sh"
   verify_install "$@"
   echo "::endgroup::"
 else

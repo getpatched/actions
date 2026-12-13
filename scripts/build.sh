@@ -32,7 +32,7 @@ if [[ -f "$config" || -f "$hook" ]]; then
   if [[ -f "$config" ]]; then
     python3 /upstream_tests.py --config "$config" --report /reports/upstream-junit.xml
   else
-    bash "$hook"
+    bash -euo pipefail "$hook"
   fi
 else
   test -s "/recipe/ci/$1/native-tests.json"

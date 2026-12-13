@@ -91,6 +91,9 @@ def junit_cases(path):
                 or item.get("status", "passed").lower() not in ("passed", "run", "success", "ok")
                 or item.get("result", "passed").lower() not in ("passed", "completed", "success", "ok")):
             raise ValueError(f"JUnit reported {item.tag}")
+        if any(item.get(flag, "false").lower() not in ("false", "0")
+               for flag in ("skipped", "ignored", "disabled", "failed", "error", "failure", "skip", "ignore")):
+            raise ValueError("Incomplete or failed JUnit case")
         if item.tag in ("testsuite", "testsuites"):
             if any(int(item.get(key, "0")) != 0 for key in ("errors", "failures", "skipped", "disabled")):
                 raise ValueError("JUnit reported incomplete or failed tests")
@@ -115,14 +118,17 @@ class Evidence:
 
     def observe(self, text):
         line = re.sub(r"\x1b\[[0-9;]*m", "", text).strip()
-        line = re.sub(r"^\d+:\s+(?=(?:Totals:|FAIL!|SKIP))", "", line)
+        line = re.sub(r"^\d+:\s+", "", line)
         fmt = self.selected["format"]
         if self.phase == "build" and fmt == "commands" and line.startswith("Running upstream suite: "):
             self.suite = line.removeprefix("Running upstream suite: ")
         if fmt in NATIVE and (match := re.fullmatch(NATIVE[fmt], line)):
             self.native += 1 if fmt == "fate" else int(match[1])
         curl = re.match(r"^TESTDONE: (\d+) tests out of (\d+) reported OK", line)
-        if FAILURE.match(line) or (curl and curl[1] != curl[2]):
+        pytest_summary = re.match(r"^(?:=+\s+)?\d+ (?:passed|failed|skipped|xfailed|xpassed|errors?)\b", line)
+        incomplete = pytest_summary and re.search(r"\b[1-9]\d* (?:failed|skipped|xfailed|xpassed|errors?|deselected)\b", line)
+        distro = re.match(r"^\S+\s{2,}(?:SKIP|FAIL|FLAKY)\b", line)
+        if FAILURE.match(line) or (curl and curl[1] != curl[2]) or incomplete or distro:
             if len(self.errors) < 10:
                 self.errors.append(line[:200])
         elif SKIP.match(line):
