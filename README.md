@@ -226,8 +226,12 @@ issue, curl's disabled list and Debian Trixie stable versions of the proxy, GnuT
 These signals exclude updates and security pockets. Check those separately through signed-index drift. An unavailable or changed
 signal fails the metadata job. Check the upstream JSON and review any new revision before updating pins.
 
-Independent jobs retry the pinned Trixie Poppler build, Trixie curl build and source profiles,
-and Focal libpng installed regressions. Failures stay visible. Diagnostic artifacts expire after 30 days.
+Independent jobs retry the pinned Trixie Poppler build, Trixie curl build and source profiles.
+Focal libpng remains on the metadata watch. The repeated diagnostic used an obsolete recipe
+and cannot resolve the [installed baseline hold](https://github.com/getpatched/platform/blob/main/EVIDENCE.md#focal-libpng16).
+On a changed signal, compare the affected inputs and review the hold in Platform before
+requesting one new nonpublishing check. Do not retry unchanged evidence on a timer.
+Failures stay visible. Diagnostic artifacts expire after 30 days.
 No inputs come from the metadata feeds. Jobs use read-only repository permissions and cannot replace
 a maintained-branch push or authorize publication. Update or retire pins through PR review as blockers change.
 
