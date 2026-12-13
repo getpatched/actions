@@ -44,6 +44,10 @@ SKIP = re.compile(
 def build_user(root, target, recipe_path):
     relative = f"ci/{target}/build-user.txt"
     path = root / relative
+    prepare = f"ci/{target}/prepare-tests.sh"
+    if (root / prepare).exists() or (root / prepare).is_symlink():
+        if not recipe_path(root, prepare).read_text().strip() or not path.is_file():
+            raise ValueError("Test preparation requires a nonempty hook and gpbuild")
     if not path.exists() and not path.is_symlink():
         return "root"
     if recipe_path(root, relative).read_bytes() not in (b"gpbuild", b"gpbuild\n"):
@@ -150,8 +154,17 @@ class Evidence:
         self.positive = set()
         self.errors = []
         self.skips = set()
+        self.preparation = None
 
     def observe(self, text):
+        if text.startswith("GP-PREPARE: "):
+            if self.phase != "build" or self.suite == "preparation":
+                raise ValueError("Unexpected preparation output")
+            if self.preparation is None:
+                self.preparation = Evidence(self.identity, {"format": "junit"}, approvals=[])
+                self.preparation.suite = "preparation"
+            self.preparation.observe(text.removeprefix("GP-PREPARE: "))
+            return
         line = re.sub(r"\x1b\[[0-9;]*m", "", text).strip()
         line = re.sub(r"^\d+:\s+", "", line)
         fmt = self.selected["format"]
@@ -205,6 +218,8 @@ class Evidence:
             self.positive.add(self.suite)
 
     def finish_phase(self):
+        if self.preparation is not None:
+            self.preparation.finish_phase()
         if self.automake:
             raise ValueError("Truncated Automake summary")
         if self.errors:

@@ -81,8 +81,9 @@ they must not start persistent background services.
 Use `ci/<target>/test-assets.json` when an upstream suite needs a corpus omitted
 from the distro source. Each asset needs a unique plain `name`, HTTPS `url`,
 exact `bytes`, and lowercase `sha256`; the document uses `schemaVersion: 1` and
-an `assets` array. Downloads currently allow `download.gnome.org` and
-`gitlab.freedesktop.org`, including every redirect. The limit is eight assets
+an `assets` array. Downloads allow `download.gnome.org`, `gitlab.freedesktop.org`
+and original source tarballs in the Debian main pool at `deb.debian.org`.
+Every redirect is checked. The limit is eight assets
 and 512 MiB combined per target. New origins require shared-tooling review.
 
 The runner downloads and verifies each complete file before starting the build.
@@ -189,3 +190,16 @@ After source packaging, the offline extractor checks the original PDF digest, re
 the trailing private padding packet in its hex string with the same number of spaces, then
 checks the output digest. The upstream signature packet and both signed byte ranges stay
 identical. The original archive is read-only. Changed fixtures require another review.
+
+### Isolated test tools
+
+Targets with `build-user.txt` set to `gpbuild` can supply `prepare-tests.sh` next
+to their test hooks. The offline build runs it as that unprivileged user with
+one argument, `native`, `baseline` or `patched`. Only native builds package
+sources, and they do so before this hook. Place test executables in
+`/build/test-bin`. Refer to tools by absolute path in test harnesses.
+Preparation leaves PATH unchanged. Its own test successes never qualify the package.
+The hook runs in its own shell and must succeed. Never
+install these helpers into the runtime packages or replace the distribution
+libraries. Pin original test-tool source tarballs under the official Debian
+main pool in `test-assets.json` with byte counts and SHA-256 digests.

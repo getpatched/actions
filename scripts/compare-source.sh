@@ -22,4 +22,11 @@ dpkg-source --before-build .
 if [[ -f /test-assets/test-data.tar.gz ]]; then
   python3 -I /fixture_data.py "$1"
 fi
+prepare="/recipe/ci/$1/prepare-tests.sh"
+if [[ -f "$prepare" ]]; then
+  test "$(id -u)" -ne 0
+  bash -euo pipefail "$prepare" "$2" 2>&1 | sed 's/^/GP-PREPARE: /'
+  printf '\n'
+fi
+[[ ! -e /reports/cases.tsv && ! -L /reports/cases.tsv ]] || exit 1
 exec bash -euo pipefail "/recipe/ci/$1/coverage.sh" "$3" /reports/cases.tsv
