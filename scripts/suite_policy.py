@@ -126,6 +126,7 @@ class Evidence:
         self.approvals = approvals if approvals is not None else json.loads(
             Path(__file__).with_name("approved-skips.json").read_text())
         self.native = 0
+        self.automake = {}
         self.phase = "build"
         self.suite = "native"
         self.positive = set()
@@ -138,7 +139,20 @@ class Evidence:
         fmt = self.selected["format"]
         if self.phase == "build" and fmt == "commands" and line.startswith("Running upstream suite: "):
             self.suite = line.removeprefix("Running upstream suite: ")
-        if fmt in NATIVE and (match := re.fullmatch(NATIVE[fmt], line)):
+        result = re.fullmatch(r"# (TOTAL|PASS|SKIP|XFAIL|FAIL|XPASS|ERROR):\s+(\d+)", line)
+        if fmt == "automake" and result:
+            key, value = result.groups()
+            fields = ("TOTAL", "PASS", "SKIP", "XFAIL", "FAIL", "XPASS", "ERROR")
+            if key != fields[len(self.automake)]:
+                raise ValueError("Incomplete or out-of-order Automake summary")
+            self.automake[key] = int(value)
+            if key == "ERROR":
+                if self.automake["TOTAL"] != self.automake["PASS"] or any(
+                        self.automake[name] for name in fields[2:]):
+                    raise ValueError("Incomplete or failed Automake tests")
+                self.native += self.automake["PASS"]
+                self.automake.clear()
+        elif fmt in NATIVE and (match := re.fullmatch(NATIVE[fmt], line)):
             self.native += 1 if fmt == "fate" else int(match[1])
         curl = re.match(r"^TESTDONE: (\d+) tests out of (\d+) reported OK", line)
         pytest_summary = re.match(r"^(?:=+\s+)?\d+ (?:passed|failed|skipped|xfailed|xpassed|errors?)\b", line)
@@ -167,6 +181,8 @@ class Evidence:
             self.positive.add(self.suite)
 
     def verify(self, reports):
+        if self.automake:
+            raise ValueError("Truncated Automake summary")
         if self.errors:
             raise ValueError("Test evidence rejected: " + repr(self.errors))
         if self.selected["format"] == "commands":

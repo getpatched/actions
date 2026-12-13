@@ -54,9 +54,20 @@ class TestPolicy(unittest.TestCase):
             with self.subTest(command=command), self.assertRaises(ValueError):
                 self.resolve()
 
+    def test_complete_automake(self):
+        def check(values):
+            evidence = Evidence(POLICY, dict(format="automake", minimum=1))
+            for key, value in zip("TOTAL PASS SKIP XFAIL FAIL XPASS ERROR".split(), values):
+                evidence.observe(f"# {key}:  {value}")
+            return evidence.verify(self.root)["observed"]
+        self.assertEqual(check([87, 87, 0, 0, 0, 0, 0]), 87)
+        for values in ([90, 87], [87, 87], [90, 87, 0, 0, 0, 0, 0], [87, 87, 0, 0, 1, 0, 0]):
+            with self.assertRaises(ValueError):
+                check(values)
+
     def test_native_minimum(self):
         for fmt, line in [("ctest", "100% tests passed, 0 tests failed out of 1"),
-                          ("automake", "# PASS:  1"), ("fate", "TEST    base64"),
+                          ("fate", "TEST    base64"),
                           ("openssh", "test_sshbuf: . 1 tests ok")]:
             evidence = Evidence(POLICY, dict(format=fmt, minimum=1))
             with self.assertRaises(ValueError):
