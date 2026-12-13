@@ -93,6 +93,23 @@ def verify_sources(reports, policy):
         raise ValueError("Unexpected candidate source archive set")
 
 
+def validate_toolchain(inventory, architecture, compiler):
+    packages = {}
+    for row in inventory.splitlines():
+        name, version, arch = row.split("\t")
+        package, _, qualifier = name.partition(":")
+        if (not re.fullmatch(r"[a-z0-9][a-z0-9.+-]+", package) or package in packages
+                or arch not in (architecture, "all") or (qualifier and qualifier != arch)
+                or not re.fullmatch(r"[0-9][A-Za-z0-9.+~:-]*", version)):
+            raise ValueError("Invalid build inventory row")
+        packages[package] = (version, arch)
+    gcc = "gcc-" + compiler.split(".")[0]
+    version, arch = packages.get(gcc, ("", ""))
+    if (arch != architecture or packages.get("gcc", ("", ""))[1] != architecture
+            or version.split(":")[-1].split("-")[0] != compiler):
+        raise ValueError("Missing or mismatched build compiler")
+
+
 def verify(reports, policy, platform, recipe):
     """Recheck a complete pair using the original checkouts and validated recipe policy."""
     source, target = policy["source"], policy["targetId"]
@@ -153,6 +170,8 @@ def verify(reports, policy, platform, recipe):
             raise ValueError("Scan distribution mismatch")
         report = json.loads(path.read_text())
         validate_observation(report, context, profile, scan["inventorySha256"])
+        validate_toolchain((reports / "build-toolchain.tsv").read_text(),
+                           profile["architecture"], report["compilerVersion"])
         version = policy["baseVersion"] if phase == "baseline" else policy["version"]
         installed_packages(raw, {p["package"]: p["version"] for p in context["packages"]},
                            profile["architecture"], source, version, report["compilerVersion"])

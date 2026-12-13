@@ -145,9 +145,10 @@ class ReplayTests(unittest.TestCase):
                           releaseVersion="20.04", build={"containerPlatform": "linux/amd64"})}})
             identity = dict(source=source, targetId=target, recipeCommit="a"*40, toolingCommit="a"*40)
             scope = dict(baselineVersion="1.6.37-2", candidateVersion=version, baselineBinaryVersions=versions)
+            inventory_hash = save("build-toolchain.tsv", "gcc\t4:9.3.0-1\tamd64\ngcc-9\t9.4.0-1\tamd64\n")
             save("build-inputs.json", dict(identity, **snapshot, **scope, platformCommit="a"*40,
                  platformPolicySha256=config, containerPlatform="linux/amd64", builderImageId="sha256:"+"a"*64,
-                 sourceAssets=[asset, upstream], binaryPackages=names, toolchainInventorySha256=save("build-toolchain.tsv", "gcc")))
+                 sourceAssets=[asset, upstream], binaryPackages=names, toolchainInventorySha256=inventory_hash))
             save("installed-tests.txt", f"{target} {version} smoke compatibility\n")
             save("signature-verification.txt", "Verified matching InRelease and Release.gpg signatures and detached APT source retrieval")
             files = [source + "_" + version + ext for ext in (".dsc", ".debian.tar.xz")] + [upstream["name"]]
@@ -232,6 +233,16 @@ class ReplayTests(unittest.TestCase):
 
 
 class WorkflowTests(unittest.TestCase):
+    def test_require_build_compiler_for_target(self):
+        from runtime_proof import validate_toolchain
+        gcc = "gcc\t4:9.3.0-1\tamd64\n"
+        compiler = "gcc-9\t9.4.0-1\tamd64\n"
+        validate_toolchain(gcc + compiler, "amd64", "9.4.0")
+        for bad in ("gcc", gcc, gcc + compiler.replace("amd64", "arm64"), gcc + compiler * 2,
+                    gcc + compiler.replace("9.4.0", "9.3.0"), gcc + compiler + "bad"):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                validate_toolchain(bad, "amd64", "9.4.0")
+
     def test_require_proof_even_when_tooling_omits_it(self):
         import json
         from pathlib import Path
