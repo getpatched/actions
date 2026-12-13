@@ -116,8 +116,9 @@ class ReplayTests(unittest.TestCase):
         versions = dict.fromkeys(names, "1.6.37-2")
         version = "1.6.37-2+getpatched1"
         asset = dict(name="original.dsc", bytes=1, sha256="d" * 64)
+        upstream = dict(name="libpng1.6_1.6.37.orig.tar.gz", bytes=1, sha256="d" * 64)
         policy = dict(source=source, targetId=target, binaryPackages=names, version=version,
-                      baseVersion="1.6.37-2", baselineBinaryVersions=versions, descriptor=asset, sourceFiles=[])
+                      baseVersion="1.6.37-2", baselineBinaryVersions=versions, descriptor=asset, sourceFiles=[upstream])
         with tempfile.TemporaryDirectory() as work:
             root = Path(work)
 
@@ -129,16 +130,17 @@ class ReplayTests(unittest.TestCase):
             consumer = root / "ci" / target / "compatibility.c"
             consumer.parent.mkdir(parents=True)
             consumer.write_text("test program")
+            save(f"ci/{target}/native-tests.json", dict(format="automake", minimum=32))
             snapshot = dict(baseImage="ubuntu:20.04", archiveSnapshot="20261025T000000Z", architecture="amd64")
             config = save("packages.json", {"targets": {target: dict(snapshot, build={"containerPlatform": "linux/amd64"})}})
             identity = dict(source=source, targetId=target, recipeCommit="a"*40, toolingCommit="a"*40)
             scope = dict(baselineVersion="1.6.37-2", candidateVersion=version, baselineBinaryVersions=versions)
             save("build-inputs.json", dict(identity, **snapshot, **scope, platformCommit="a"*40,
                  platformPolicySha256=config, containerPlatform="linux/amd64", builderImageId="sha256:"+"a"*64,
-                 sourceAssets=[asset], binaryPackages=names, toolchainInventorySha256=save("build-toolchain.tsv", "gcc")))
+                 sourceAssets=[asset, upstream], binaryPackages=names, toolchainInventorySha256=save("build-toolchain.tsv", "gcc")))
             save("installed-tests.txt", f"{target} {version} smoke compatibility\n")
             save("signature-verification.txt", "Verified matching InRelease and Release.gpg signatures and detached APT source retrieval")
-            files = [source + "_" + version + ext for ext in (".dsc", ".debian.tar.xz", ".orig.tar.gz")]
+            files = [source + "_" + version + ext for ext in (".dsc", ".debian.tar.xz")] + [upstream["name"]]
             save("signed-apt.txt", "".join("b"*64 + f"  ./{n}_{version}_amd64.deb\n" for n in names)
                  + "".join("d"*64 + "  source/" + n + "\n" for n in files))
             save("source-retrieval.txt", f"Verified source retrieval: {source}={version}\n"
@@ -177,6 +179,19 @@ class ReplayTests(unittest.TestCase):
                         verify(root, policy, root, root)
                     path.write_text(original)
                 tests = json.loads((root / "test-evidence.json").read_text())
+                for bad in (dict(minimum=1, observed=1), dict(format="other"), dict(observed=32.5)):
+                    save("test-evidence.json", dict(tests, **bad))
+                    with self.subTest(bad=bad), self.assertRaises(ValueError):
+                        verify(root, policy, root, root)
+                save("test-evidence.json", tests)
+                for filename in ("signed-apt.txt", "source-retrieval.txt"):
+                    p = root / filename
+                    p.write_text(p.read_text().replace(upstream["name"], "other.orig.tar.gz"))
+                with self.assertRaisesRegex(ValueError, "source pin"):
+                    verify(root, policy, root, root)
+                for filename in ("signed-apt.txt", "source-retrieval.txt"):
+                    p = root / filename
+                    p.write_text(p.read_text().replace("other.orig.tar.gz", upstream["name"]))
                 for bad in (dict(summary, scanner="other"),
                             dict(summary, scans=dict(scans, candidate=dict(scans["candidate"], inventorySha256="a"*64))),
                             None):

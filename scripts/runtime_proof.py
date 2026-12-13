@@ -66,6 +66,24 @@ def revision(root):
     return subprocess.check_output(["git", "-C", root, "rev-parse", "HEAD"], text=True).strip()
 
 
+def verify_sources(reports, policy):
+    signed_sources = [line.replace("  source/", "  ./", 1)
+                      for line in (reports / "signed-apt.txt").read_text().splitlines() if "  source/" in line]
+    retrieved = (reports / "source-retrieval.txt").read_text().splitlines()[1:]
+    if (sorted(signed_sources) != sorted(retrieved)
+            or any(not re.fullmatch(r"[a-f0-9]{64}  \./[^/\s]+", line) for line in retrieved)
+            or len({line[68:] for line in retrieved}) != len(retrieved)):
+        raise ValueError("Source retrieval differs from signed test repository")
+    remaining = {line[68:]: line[:64] for line in retrieved}
+    originals = [item for item in policy["sourceFiles"] if ".orig" in item["name"]]
+    if not originals or any(remaining.pop(item["name"], None) != item["sha256"] for item in originals):
+        raise ValueError("Original archive differs from source pin")
+    stem = policy["source"] + "_" + policy["version"].split(":")[-1]
+    if (not remaining.pop(stem + ".dsc", None) or len(remaining) != 1
+            or not re.fullmatch(re.escape(stem) + r"\.debian\.tar\.[a-z0-9]+", next(iter(remaining)))):
+        raise ValueError("Unexpected candidate source archive set")
+
+
 def verify(reports, policy, platform, recipe):
     """Recheck a complete pair using the original checkouts and validated recipe policy."""
     source, target = policy["source"], policy["targetId"]
@@ -74,15 +92,14 @@ def verify(reports, policy, platform, recipe):
     expected_hook = f"{target} {policy['version']} smoke compatibility\n"
     if (reports / "installed-tests.txt").read_text() != expected_hook:
         raise ValueError("Wrong installed test record")
-    signed_sources = [line.replace("  source/", "  ./", 1)
-                      for line in (reports / "signed-apt.txt").read_text().splitlines() if "  source/" in line]
-    retrieved = (reports / "source-retrieval.txt").read_text().splitlines()[1:]
-    if (sorted(signed_sources) != sorted(retrieved)
-            or any(not re.fullmatch(r"[a-f0-9]{64}  \./[^/\s]+", line) for line in retrieved)
-            or len({line[68:] for line in retrieved}) != len(retrieved)):
-        raise ValueError("Source retrieval differs from signed test repository")
+    verify_sources(reports, policy)
     inputs = json.loads((reports / "build-inputs.json").read_text())
     tests = json.loads((reports / "test-evidence.json").read_text())
+    native = json.loads((recipe / "ci" / target / "native-tests.json").read_text())
+    if (tests["format"] != native["format"] or type(tests["minimum"]) is not int
+            or tests["minimum"] != native["minimum"] or type(tests["observed"]) is not int
+            or tests["observed"] < native["minimum"] or tests["approvedSkips"]):
+        raise ValueError("Unexpected native test evidence for the runtime profile")
     config = platform / "packages.json"
     build = json.loads(config.read_text())["targets"][target]
     assets = [{k: item[k] for k in ("name", "bytes", "sha256")}
