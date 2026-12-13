@@ -14,7 +14,7 @@ import tarfile
 import tempfile
 import uuid
 
-from suite_policy import Evidence, distro_results, plan
+from suite_policy import Evidence, build_user, distro_results, plan
 
 
 def run(*command):
@@ -225,6 +225,7 @@ def main():
     source_client = image + "-source-client"
     stage(reports, "test configuration")
     evidence = Evidence(policy, plan(recipe, target, recipe_path))
+    account = build_user(recipe, target, recipe_path)
     relative = f"ci/{target}/autopkgtest.sh"
     if (recipe / relative).exists() or (recipe / relative).is_symlink():
         recipe_path(recipe, relative)
@@ -264,6 +265,8 @@ def main():
                 "platformPolicySha256": hashlib.sha256(platform_policy).hexdigest(),
                 "sourceAssets": source_assets,
             }
+            if account == "gpbuild":
+                build_inputs["buildUser"] = account
             if snapshots is not None:
                 del build_inputs["archiveSnapshot"]
                 build_inputs["archiveSnapshots"] = snapshots
@@ -318,7 +321,9 @@ def main():
                     *mount(script_dir / "fixture_data.py", "/fixture_data.py"),
                     *mount(script_dir / "upstream_tests.py", "/upstream_tests.py"),
                     *mount(platform / "verification/materialize-package.py", "/materialize-package.py"),
-                    builder_id, "bash", "/build.sh", target, evidence=evidence)
+                    *(mount(script_dir / "unprivileged.sh", "/unprivileged.sh") if account == "gpbuild" else []),
+                    builder_id, *(["bash", "/unprivileged.sh"] if account == "gpbuild" else []),
+                    "bash", "/build.sh", target, evidence=evidence)
             finally:
                 record_container_report(job, temp, reports, "stage", 128)
                 record_container_report(job, temp, reports, "upstream-junit.xml", 2 * 1024 * 1024)

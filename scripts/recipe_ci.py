@@ -8,7 +8,7 @@ from pathlib import Path
 import re
 import sys
 
-from suite_policy import plan
+from suite_policy import build_user, plan
 
 
 def validate_archive_asset(validate_source_asset, asset, package, version, *, distribution, descriptor=False):
@@ -87,6 +87,7 @@ def main():
             if target["id"] != target_id or (schema == 3 and target["schemaVersion"] != 2):
                 raise ValueError("Target file does not match the manifest entry")
             plan(root, target_id, recipe_path)
+            build_user(root, target_id, recipe_path)
             base = target["base"]
             fields = {"distribution": "distribution", "architecture": "architecture",
                       "codename": "codename", "release": "releaseVersion"}
