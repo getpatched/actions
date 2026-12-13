@@ -93,6 +93,14 @@ actually execute. A download or checksum failure fails CI with its own stage.
 The uploaded `test-assets.json` report records the verified pins; it does not
 claim that a suite ran or passed.
 
+For a distribution build that expects a sibling `test/unittestcases` directory,
+name the pinned gzip tarball `test-data.tar.gz`. Before the distribution tests,
+the offline builder copies only regular files below `<root>/unittestcases/` to
+`/build/test/unittestcases/`. Symlinks, unsafe paths and duplicate output files
+fail the build. The archive is limited to 4,096 entries and 64 MiB uncompressed.
+The source package is built before staging test data. The build-input report
+retains the pins. Other asset names remain available under `/test-assets`.
+
 ## Required test evidence
 
 Each target needs nonempty `smoke.sh` and `compatibility.sh` hooks under

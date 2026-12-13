@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 export LC_ALL=C.UTF-8
+export USER="$(id -un)"
+export LOGNAME="$USER"
 export DEB_BUILD_OPTIONS='check parallel=1'
 mkdir -p /build /reports/source
 echo "patch" > /reports/stage
@@ -16,6 +18,9 @@ echo "source packaging" > /reports/stage
 dpkg-source -b .
 cp /build/*.dsc /build/*.debian.tar.* /reports/source/
 echo "build and distro tests" > /reports/stage
+if [[ -f /test-assets/test-data.tar.gz ]]; then
+  python3 -I /fixture_data.py
+fi
 dpkg-buildpackage -b -us -uc -j1
 cp /build/*.buildinfo /reports/
 config="/recipe/ci/$1/upstream-tests.json"
