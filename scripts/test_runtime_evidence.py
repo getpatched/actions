@@ -1,5 +1,11 @@
 import unittest
 
+
+def signing_header():
+    return ("Test signing fingerprint: " + "A" * 40 + "\n"
+            + "".join("f" * 64 + "  " + f + "\n"
+                      for f in ("InRelease", "Release", "Release.gpg", "Packages", "Sources")))
+
 from runtime_evidence import loaded_path
 
 
@@ -88,6 +94,9 @@ class ProofTests(unittest.TestCase):
             apt = folder / "signed-apt.txt"
             lines = ["b" * 64 + "  ./" + n + "_1.6.37-2+getpatched1_amd64.deb\n" for n in names]
             apt.write_text("".join(lines))
+            with self.assertRaises(ValueError):
+                plan(folder, policy, "candidate")
+            apt.write_text(signing_header() + "".join(lines))
             original = plan(folder, policy, "baseline")
             candidate = plan(folder, policy, "candidate")
             self.assertEqual(original["packages"][0]["debSha256"], profile["original"][names[0]])
@@ -95,7 +104,7 @@ class ProofTests(unittest.TestCase):
             inputs.write_text("second")
             self.assertNotEqual(candidate, plan(folder, policy, "candidate"))
             for records in (lines[1:], lines + lines[:1]):
-                apt.write_text("".join(records))
+                apt.write_text(signing_header() + "".join(records))
                 with self.assertRaises(ValueError):
                     plan(folder, policy, "candidate")
 
@@ -132,7 +141,8 @@ class ReplayTests(unittest.TestCase):
             consumer.write_text("test program")
             save(f"ci/{target}/native-tests.json", dict(format="automake", minimum=32))
             snapshot = dict(baseImage="ubuntu:20.04", archiveSnapshot="20261025T000000Z", architecture="amd64")
-            config = save("packages.json", {"targets": {target: dict(snapshot, build={"containerPlatform": "linux/amd64"})}})
+            config = save("packages.json", {"targets": {target: dict(snapshot, distribution="Ubuntu",
+                          releaseVersion="20.04", build={"containerPlatform": "linux/amd64"})}})
             identity = dict(source=source, targetId=target, recipeCommit="a"*40, toolingCommit="a"*40)
             scope = dict(baselineVersion="1.6.37-2", candidateVersion=version, baselineBinaryVersions=versions)
             save("build-inputs.json", dict(identity, **snapshot, **scope, platformCommit="a"*40,
@@ -141,15 +151,16 @@ class ReplayTests(unittest.TestCase):
             save("installed-tests.txt", f"{target} {version} smoke compatibility\n")
             save("signature-verification.txt", "Verified matching InRelease and Release.gpg signatures and detached APT source retrieval")
             files = [source + "_" + version + ext for ext in (".dsc", ".debian.tar.xz")] + [upstream["name"]]
-            save("signed-apt.txt", "".join("b"*64 + f"  ./{n}_{version}_amd64.deb\n" for n in names)
+            save("signed-apt.txt", signing_header() + "".join("b"*64 + f"  ./{n}_{version}_amd64.deb\n" for n in names)
                  + "".join("d"*64 + "  source/" + n + "\n" for n in files))
             save("source-retrieval.txt", f"Verified source retrieval: {source}={version}\n"
                  + "".join("d"*64 + "  ./" + n + "\n" for n in files))
             scans, hashes = {}, {}
             for phase in ("baseline", "candidate"):
                 inventory = ("a" if phase == "baseline" else "b") * 64
-                ids = [dict(ID=n+"@"+(versions[n] if phase == "baseline" else version)) for n in names]
-                raw = {"Results": [dict(Class="os-pkgs", Packages=ids)]}
+                ids = [dict(Name=n, Arch="amd64", ID=n+"@"+(versions[n] if phase == "baseline" else version)) for n in names]
+                raw = {"Metadata": {"OS": {"Family": "ubuntu", "Name": "20.04"}},
+                       "Results": [dict(Class="os-pkgs", Packages=ids)]}
                 scans[phase] = dict(inventorySha256=inventory, findings=[],
                                     digest=save(f"vulnerability-{phase}.json", raw))
                 context = plan(root, policy, phase)
@@ -158,7 +169,9 @@ class ReplayTests(unittest.TestCase):
                     consumerSha256=sha256(consumer), executableSha256="a"*64, inventorySha256=inventory,
                     library=dict(owner=profile["owner"], loaded="/lib/x86_64-linux-gnu/libpng16.so.16",
                                  resolved=profile["resolved"], archiveMemberSha256="b"*64, sha256="b"*64)))
-            summary = dict(scope, target=target, databaseSha256="b"*64, scanner=TRIVY, scans=scans,
+            db = dict(Version=2, UpdatedAt="2026-03-03T00:00:00Z", DownloadedAt="2026-03-03T01:00:00Z",
+                      NextUpdate="2026-03-04T00:00:00Z")
+            summary = dict(scope, target=target, databaseSha256="b"*64, databaseMetadata=db, scanner=TRIVY, scans=scans,
                            newFindings=[], absentFromCandidateScan=[])
             comparison = save("vulnerability-comparison.json", summary)
             save("test-evidence.json", dict(identity, version=version, observed=32, minimum=32, format="automake",
@@ -192,7 +205,7 @@ class ReplayTests(unittest.TestCase):
                 for filename in ("signed-apt.txt", "source-retrieval.txt"):
                     p = root / filename
                     p.write_text(p.read_text().replace("other.orig.tar.gz", upstream["name"]))
-                for bad in (dict(summary, scanner="other"),
+                for bad in (dict(summary, scanner="other"), dict(summary, databaseMetadata={}),
                             dict(summary, scans=dict(scans, candidate=dict(scans["candidate"], inventorySha256="a"*64))),
                             None):
                     if bad is None:
@@ -202,3 +215,36 @@ class ReplayTests(unittest.TestCase):
                     save("test-evidence.json", tests)
                     with self.assertRaises(ValueError):
                         verify(root, policy, root, root)
+                for packages in (ids + [ids[0]], [dict(ids[0], Arch="arm64"), *ids[1:]]):
+                    raw["Results"][0]["Packages"] = packages
+                    scans["candidate"]["digest"] = save("vulnerability-candidate.json", raw)
+                    tests["scanComparisonSha256"] = save("vulnerability-comparison.json", summary)
+                    save("test-evidence.json", tests)
+                    with self.assertRaises(ValueError):
+                        verify(root, policy, root, root)
+
+
+class WorkflowTests(unittest.TestCase):
+    def test_require_proof_even_when_tooling_omits_it(self):
+        import json
+        from pathlib import Path
+        import os
+        import subprocess
+        import sys
+        import tempfile
+        import textwrap
+
+        workflow = (Path(__file__).resolve().parents[1] / ".github/workflows/package-ci.yml").read_text()
+        code = textwrap.dedent(workflow.split("<<'PYCODE'\n", 1)[1].split("\n          PYCODE", 1)[0])
+        with tempfile.TemporaryDirectory() as work:
+            folder = Path(work)
+            data = dict(source="libpng1.6", targetId="ubuntu-focal-amd64", minimum=32, observed=32,
+                        version="1", recipeCommit="a"*40, toolingCommit="b"*40, approvedSkips=[],
+                        pairedScan=True, compatibility=True, smoke=True, format="automake")
+            (folder / "test-evidence.json").write_text(json.dumps(data))
+            (folder / "build-inputs.json").write_text(json.dumps(dict(data, candidateVersion="1")))
+            env = dict(os.environ, GITHUB_REPOSITORY="getpatched/packaging-libpng1.6",
+                       RECIPE_SHA=data["recipeCommit"], TOOLING_SHA=data["toolingCommit"], TARGET=data["targetId"])
+            result = subprocess.run([sys.executable, "-c", code, work], env=env, cwd=work, capture_output=True, text=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("Missing runtime evidence", result.stderr)

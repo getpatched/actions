@@ -137,7 +137,7 @@ jobs:
           TOOLING_SHA: ${{ inputs.tooling_ref }}
         run: |
           python3 - "$RUNNER_TEMP/package-reports" <<'PYCODE'
-          import json, os, sys
+          import json, os, subprocess, sys
           from pathlib import Path
           reports = Path(sys.argv[1])
           data = json.loads((reports / "test-evidence.json").read_text())
@@ -149,7 +149,14 @@ jobs:
                   or any(data[k] is not True for k in ("smoke", "compatibility", "pairedScan"))):
               raise SystemExit("Required tests or paired scan missing for this build")
           print("Upstream evidence", data["format"], data["observed"], "approved skips", data["approvedSkips"])
-          if "runtimeSha256" in data:
+          required = (os.environ["GITHUB_REPOSITORY"], os.environ["TARGET"]) == (
+              "getpatched/packaging-libpng1.6", "ubuntu-focal-amd64")
+          if required or "runtimeSha256" in data:
+              if set(data.get("runtimeSha256", {})) != {"baseline", "candidate"}:
+                  raise SystemExit("Missing runtime evidence for required target")
+              subprocess.run([sys.executable, "-B", "tooling/scripts/runtime_proof.py",
+                              "--platform", "platform", "--recipe", "recipe",
+                              "--policy", reports.parent / "policy.json", "--reports", reports], check=True)
               with open(os.environ["GITHUB_OUTPUT"], "a") as out:
                   print("runtime=true", file=out)
           PYCODE

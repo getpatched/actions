@@ -1,5 +1,6 @@
 """Bind installed consumer observations to trusted inputs and the paired inventories."""
 import argparse
+from datetime import datetime
 import json
 from pathlib import Path
 import re
@@ -36,12 +37,20 @@ def plan(reports, policy, phase):
         raise ValueError("Unexpected package scope")
     signed = reports / "signed-apt.txt"
     archives = {}
-    for line in signed.read_text().splitlines():
+    lines = signed.read_text().splitlines()
+    metadata = ("InRelease", "Release", "Release.gpg", "Packages", "Sources")
+    if (len(lines) < 6 or not re.fullmatch(r"Test signing fingerprint: [0-9A-F]{40}", lines[0])
+            or any(not re.fullmatch(r"[a-f0-9]{64}  " + re.escape(name), line)
+                   for name, line in zip(metadata, lines[1:6]))):
+        raise ValueError("Incomplete signed repository manifest")
+    for line in lines[6:]:
         if line.endswith(".deb"):
             digest, name = line.split("  ./")
             if name in archives or not re.fullmatch("[0-9a-f]{64}", digest):
                 raise ValueError("Duplicate or invalid signed APT entry")
             archives[name] = digest
+        elif not re.fullmatch(r"[a-f0-9]{64}  source/[^/\s]+", line):
+            raise ValueError("Unexpected signed repository entry")
     arch = profile["architecture"]
     packages = []
     for binary in binaries:
@@ -118,6 +127,12 @@ def verify(reports, policy, platform, recipe):
     if tests["scanComparisonSha256"] != sha256(comparison):
         raise ValueError("Mismatched paired inventory report")
     scans = json.loads(comparison.read_text())
+    database = scans.get("databaseMetadata", {})
+    if database.get("Version") != 2:
+        raise ValueError("Missing or unsupported scanner database")
+    for key in ("UpdatedAt", "NextUpdate", "DownloadedAt"):
+        if not database.get(key) or datetime.fromisoformat(database[key].replace("Z", "+00:00")).tzinfo is None:
+            raise ValueError("Missing database timestamp " + key)
     if (scans["scanner"] != TRIVY or scans["target"] != target or scans["baselineVersion"] != policy["baseVersion"]
             or scans["scans"]["baseline"]["inventorySha256"] == scans["scans"]["candidate"]["inventorySha256"]
             or scans["baselineBinaryVersions"] != policy["baselineBinaryVersions"]
@@ -133,7 +148,10 @@ def verify(reports, policy, platform, recipe):
             raise ValueError("Runtime or scan digest mismatch for " + phase)
         context = plan(reports, policy, phase)
         raw = json.loads((reports / f"vulnerability-{phase}.json").read_text())
-        installed_packages(raw, {p["package"]: p["version"] for p in context["packages"]})
+        system = raw.get("Metadata", {}).get("OS", {})
+        if (system.get("Family") != build["distribution"].lower() or system.get("Name") != build["releaseVersion"]):
+            raise ValueError("Scan distribution mismatch")
+        installed_packages(raw, {p["package"]: p["version"] for p in context["packages"]}, profile["architecture"])
         observed[phase] = findings(raw, policy["binaryPackages"])
         if scan["findings"] != [list(item) for item in sorted(observed[phase])]:
             raise ValueError("Inconsistent findings for " + phase)
