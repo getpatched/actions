@@ -26,7 +26,7 @@ POSITIVE = re.compile(
 FAILURE = re.compile(
     r"^(?:Test \S+ failed\.|make(?:\[\d+\])?: \[[^\]]*:\s*[^\]]*(?:test|check|fate)[^\]]*\] Error \d+ \(ignored\)|"
     r"\[ *FAILED *\]|FAILED \(|Timeout:\s+[1-9]|Unexpected Pass:\s+[1-9]|"
-    r"FAIL-IGNORED\b|IGNORED: failed tests:|The following tests FAILED:|FAIL! +:|"
+    r"FAIL-IGNORED\b|IGNORED: failed tests:|The following tests FAILED:|(?:FAIL!|XPASS|XFAIL|SKIP)\s+:|"
     r"(?:FAIL|XPASS):\s+\S+|(?i:not ok(?:\s|$))|# (?:FAIL|XPASS|ERROR):\s+[1-9]|"
     r"\d+% tests passed, [1-9]\d* tests failed|Fail:\s+[1-9]|"
     r"Totals: \d+ passed, [1-9]\d* failed|No tests were found!!!|"
@@ -78,6 +78,13 @@ def plan(root, target, recipe_path):
     return {"format": "junit", "minimum": 1}
 
 
+def distro_results(path):
+    rows = path.read_text().splitlines()
+    if not rows or any(not re.fullmatch(r"\S+\s+PASS(?:\s+\(superficial\))?", row.strip()) for row in rows):
+        raise ValueError("Expected passing installed distro test results")
+    return rows
+
+
 def junit_cases(path):
     if path.stat().st_size > 2 * 1024 * 1024:
         raise ValueError("Oversize JUnit")
@@ -127,7 +134,7 @@ class Evidence:
         curl = re.match(r"^TESTDONE: (\d+) tests out of (\d+) reported OK", line)
         pytest_summary = re.match(r"^(?:=+\s+)?\d+ (?:passed|failed|skipped|xfailed|xpassed|errors?)\b", line)
         incomplete = pytest_summary and re.search(r"\b[1-9]\d* (?:failed|skipped|xfailed|xpassed|errors?|deselected)\b", line)
-        distro = re.match(r"^\S+\s{2,}(?:SKIP|FAIL|FLAKY)\b", line)
+        distro = self.phase == "installed" and re.match(r"^\S+\s+(?:SKIP|FAIL|FLAKY)\b", line)
         if FAILURE.match(line) or (curl and curl[1] != curl[2]) or incomplete or distro:
             if len(self.errors) < 10:
                 self.errors.append(line[:200])

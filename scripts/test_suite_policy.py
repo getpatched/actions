@@ -6,7 +6,7 @@ import subprocess
 import tempfile
 import unittest
 
-from suite_policy import Evidence, plan, junit_cases
+from suite_policy import Evidence, distro_results, plan, junit_cases
 
 POLICY = dict(source="sample", targetId="ubuntu-focal-amd64", version="1+getpatched1")
 NATIVE = dict(format="ctest", minimum=1)
@@ -67,7 +67,7 @@ class TestPolicy(unittest.TestCase):
                      "FAILED (failures=1)", "Timeout: 1",
                      "YOU HAVE 1 DISABLED TEST", "Expected Fail: 1", "not ok - remaining case",
                      "4: ok 2 - one # SKIP not configured", "2 passed, 1 xpassed in 0.4s",
-                     "test1  SKIP Test requires container", "test1  FAIL actual failure",
+                     "XFAIL  : TestDate::invalid() known problem", "XPASS  : unexpected",
                      "23% tests passed, 47 tests failed out of 61", "# SKIP:  1", "# FAIL:  1",
                      "TESTDONE: 1655 tests out of 1656 reported OK: 99%", "Totals: 1 passed, 5 failed, 0 skipped",
                      "TESTINFO: 194 tests were skipped due to these restraints:", "No tests were found!!!"):
@@ -138,6 +138,20 @@ class TestPolicy(unittest.TestCase):
             result = subprocess.run([*invocation.split()[:-1], hook], capture_output=True)
             self.assertNotEqual(result.returncode, 0)
             self.assertFalse(result.stdout)
+
+    def test_installed_distro_summary(self):
+        path = self.root / "autopkgtest-summary.txt"
+        path.write_text("build PASS\npython3  PASS (superficial)\n")
+        self.assertEqual(len(distro_results(path)), 2)
+        for row in ("x SKIP", "x  FAIL actual failure", "x FLAKY", ""):
+            path.write_text("build PASS\n" + row + "\n")
+            with self.assertRaises(ValueError):
+                distro_results(path)
+            if row:
+                evidence = Evidence(POLICY, NATIVE)
+                evidence.phase = "installed"
+                evidence.observe(row)
+                self.assertTrue(evidence.errors)
 
     def test_junit(self):
         path = self.root / "upstream-junit.xml"

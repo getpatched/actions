@@ -14,7 +14,7 @@ import tarfile
 import tempfile
 import uuid
 
-from suite_policy import Evidence, plan
+from suite_policy import Evidence, distro_results, plan
 
 
 def run(*command):
@@ -405,6 +405,8 @@ def main():
                 record_container_report(install, temp, reports, "stage", 128)
                 record_container_report(install, temp, reports, "autopkgtest-summary.txt", 64 * 1024)
                 record_container_report(install, temp, reports, "compatibility.txt", 4096)
+            if distro_test:
+                result["distroTests"] = distro_results(reports / "autopkgtest-summary.txt")
             if args.paired_scan:
                 stage(reports, "paired vulnerability scans")
                 run_recipe("docker", "run", "--name", baseline, "--platform", platform_arg, *isolated,
