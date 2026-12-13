@@ -43,27 +43,27 @@ jobs:
             target: debian-trixie-amd64
             profile: native
           - package: curl
-            ref: c486f518c0deeb187409997deda3b22a77ef593a
+            ref: ed878e88f61c9242cf6e159dd7fdf69c72791b0b
             tooling: aa8b09d75f7f3fe58a7ee41d4ddda20fca8c29e4
             target: debian-trixie-amd64
             profile: native
           - package: curl
-            ref: c486f518c0deeb187409997deda3b22a77ef593a
+            ref: ed878e88f61c9242cf6e159dd7fdf69c72791b0b
             tooling: aa8b09d75f7f3fe58a7ee41d4ddda20fca8c29e4
             target: debian-trixie-amd64
             profile: openssl
           - package: curl
-            ref: c486f518c0deeb187409997deda3b22a77ef593a
+            ref: ed878e88f61c9242cf6e159dd7fdf69c72791b0b
             tooling: aa8b09d75f7f3fe58a7ee41d4ddda20fca8c29e4
             target: debian-trixie-amd64
             profile: gnutls
           - package: curl
-            ref: c486f518c0deeb187409997deda3b22a77ef593a
+            ref: ed878e88f61c9242cf6e159dd7fdf69c72791b0b
             tooling: aa8b09d75f7f3fe58a7ee41d4ddda20fca8c29e4
             target: debian-trixie-amd64
             profile: debug-memory
           - package: curl
-            ref: c486f518c0deeb187409997deda3b22a77ef593a
+            ref: ed878e88f61c9242cf6e159dd7fdf69c72791b0b
             tooling: aa8b09d75f7f3fe58a7ee41d4ddda20fca8c29e4
             target: debian-trixie-amd64
             profile: direct-ipv4
