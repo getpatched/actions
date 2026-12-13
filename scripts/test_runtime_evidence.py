@@ -110,6 +110,24 @@ class ProofTests(unittest.TestCase):
 
 
 class SourceDocumentTests(unittest.TestCase):
+    def test_materializer_receives_distinct_runtime_inputs(self):
+        from pathlib import Path
+        import shlex
+        from build_ci import source_mounts
+        script = Path(__file__).with_name("build.sh").read_text()
+        command = script.split("python3 /materialize-package.py ", 1)[1].split("\ndpkg-source", 1)[0]
+        args = shlex.split(command)
+        policy = args[args.index("--policy") + 1]
+        provenance = args[args.index("--provenance") + 1]
+        self.assertNotEqual(policy, provenance)
+        for runtime in (False, True):
+            folder = Path("/reports")
+            original = Path("/validated.json")
+            mounts = source_mounts(original, folder, runtime)
+            for dest, name in [(policy, "runtime-policy.json"), (provenance, "runtime-provenance.json")]:
+                src = folder / name if runtime else original
+                self.assertIn(f"type=bind,src={src},dst={dest},readonly", mounts)
+
     def test_build_uses_both_platform_documents(self):
         from pathlib import Path
         from unittest.mock import Mock, patch

@@ -85,6 +85,11 @@ def mount(source, destination):
     return ["--mount", f"type=bind,src={source},dst={destination},readonly"]
 
 
+def source_mounts(policy, reports, runtime):
+    return (mount(reports / "runtime-policy.json" if runtime else policy, "/policy.json")
+            + mount(reports / "runtime-provenance.json" if runtime else policy, "/provenance.json"))
+
+
 def build_invocation(account, script_dir, build_inputs):
     """Keep the recorded build identity and container entry point together."""
     if account == "root":
@@ -380,17 +385,13 @@ def main():
                 case_matrix.run_pair(comparison, build_inputs, reports, execute, rules)
                 return
             stage(reports, "start build container")
-            source_policy = source_provenance = args.policy.resolve()
             if runtime:
                 for name, data in runtime_proof.source_documents(platform, recipe, policy, build_inputs).items():
                     write_report(reports / name, data)
-                source_policy = reports / "runtime-policy.json"
-                source_provenance = reports / "runtime-provenance.json"
             try:
                 run_recipe("docker", "run", "--name", job, "--platform", platform_arg,
                     *isolated, *offline_resolver_config(temp),
-                    *mount(recipe, "/recipe"), *mount(source_policy, "/policy.json"),
-                    *mount(source_provenance, "/provenance.json"),
+                    *mount(recipe, "/recipe"), *source_mounts(args.policy.resolve(), reports, runtime),
                     *mount(temp / "source", "/originals"), *mount(script_dir / "build.sh", "/build.sh"),
                     *(mount(temp / "test-assets", "/test-assets") if assets else []),
                     *mount(script_dir / "fixture_data.py", "/fixture_data.py"),
@@ -400,6 +401,11 @@ def main():
             finally:
                 record_container_report(job, temp, reports, "stage", 128)
                 record_container_report(job, temp, reports, "upstream-junit.xml", 2 * 1024 * 1024)
+            if runtime:
+                exported = temp / "materialized-source.json"
+                export_file(job, "/reports/source.json", exported, 4 * 1024 * 1024)
+                if exported.read_bytes() != (reports / "runtime-provenance.json").read_bytes():
+                    raise ValueError("Materializer returned different source provenance")
             stage(reports, "upstream test evidence")
             result = evidence.verify(reports)
             if evidence.harness:

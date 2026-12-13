@@ -175,8 +175,9 @@ toolchain, signed APT manifest, scan inventories and test results. It also regen
 and checks the exact bytes supplied to the source builder. Compare retrieved source
 and binary hashes across builds of the same recipe commit. The source archive
 includes the commit, so a PR test merge and a branch push have distinct provenance.
-A recorded hash
-alone cannot authenticate a replacement archive. Review new profiles in
+The enrolled recipe must match the pinned Platform target. Coordinate changes to
+the release serial or CVE scope with the corresponding Platform policy pin.
+A recorded hash alone cannot authenticate a replacement archive. Review new profiles in
 `scripts/runtime_evidence.py` and the required targets in `package-ci.yml`
 against the signed distribution index, the ordinary
 C consumer and the expected package layout. The first profile uses the
