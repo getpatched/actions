@@ -150,6 +150,35 @@ The required artifact includes `test-evidence.json` and `installed-tests.txt`.
 These describe package functionality. Platform separately tests security
 regressions on installed baseline and candidate images before release.
 
+### Installed consumer evidence
+
+The Focal amd64 libpng profile runs the recipe’s pinned image round-trip program in
+each offline inventory container. It uses the original Ubuntu packages in one
+container and the signed test repository in the other. The collector records the
+compiler, executable hash, package versions, architectures, archive hashes and the
+library initialized by the dynamic loader. It checks the resolved file against the
+owning package’s archive. This evidence covers that consumer process only.
+
+For an independent check, verify the GitHub digest of the required build inputs
+archive and unpack it into an empty reports directory. Check out the
+reviewed tooling, platform and recipe revisions from the run. Regenerate the
+policy with `recipe_ci.py` using the same target and repository, then run
+
+```sh
+python3 tooling/scripts/runtime_proof.py --platform platform --recipe recipe \
+  --policy policy.json --reports reports
+```
+
+The verifier requires both runtime JSON files and matches them to the build inputs,
+toolchain, signed APT manifest, scan inventories and test results. A recorded hash
+alone cannot authenticate a replacement archive. Review new profiles in
+`scripts/runtime_evidence.py` and the required targets in `package-ci.yml`
+against the signed distribution index, the ordinary
+C consumer and the expected package layout. The first profile uses the
+[Focal main amd64 index](https://snapshot.ubuntu.com/ubuntu/20261025T000000Z/dists/focal/main/binary-amd64/Packages.xz).
+The compatibility dependencies must include a C compiler, libc headers and Python 3.
+Targets without a profile keep their existing checks.
+
 ### Curl test applicability
 
 The [reviewed inventory](scripts/curl-trixie.json) applies only to the exact Debian Trixie amd64 curl

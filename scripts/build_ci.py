@@ -16,6 +16,8 @@ import uuid
 
 import case_matrix
 import applicability
+import runtime_proof
+from runtime_evidence import PROFILES, sha256
 from suite_policy import Evidence, build_user, distro_results, plan
 
 
@@ -230,6 +232,19 @@ def main():
     platform_arg = profile["build"]["containerPlatform"]
     binaries = policy["binaryPackages"]
     script_dir = Path(__file__).resolve().parent
+    runtime = (policy["source"], target) in PROFILES and args.compare_profile is None
+    if runtime and not args.paired_scan:
+        raise ValueError("This target requires paired installed consumer evidence")
+
+    def runtime_args(phase):
+        if not runtime:
+            return []
+        consumer = recipe_path(recipe, f"ci/{target}/compatibility.c")
+        context = runtime_proof.plan(reports, policy, phase)
+        return ["--env", "GETPATCHED_RUNTIME_PLAN=" + json.dumps(context),
+                *mount(script_dir / "runtime_evidence.py", "/runtime_evidence.py"),
+                *mount(consumer, "/consumer.c")]
+
     image = f"pkg-ci-{uuid.uuid4().hex[:12]}"
     job = image + "-build"
     install = image + "-install"
@@ -470,6 +485,7 @@ def main():
             if args.paired_scan:
                 stage(reports, "paired vulnerability scans")
                 run_recipe("docker", "run", "--name", baseline, "--platform", platform_arg, *isolated,
+                    *runtime_args("baseline"),
                     *mount(script_dir / "installed-inventory.sh", "/installed-inventory.sh"),
                     install, "bash", "-ec",
                     'target=$1; shift; apt-get -o Acquire::Retries=0 -y install --no-install-recommends "$@"; '
@@ -478,18 +494,29 @@ def main():
                 collect_inventory(baseline, temp / "baseline", target)
                 run_recipe("docker", "run", "--name", candidate_scan, "--platform", platform_arg,
                     *isolated, "--env", "INVENTORY_ONLY=1", *mount(selected, "/candidate"),
+                    *runtime_args("candidate"),
                     *mount(script_dir / "smoke.sh", "/smoke.sh"),
                     *mount(script_dir / "installed-inventory.sh", "/installed-inventory.sh"),
                     install, "bash", "/smoke.sh", target, policy["version"],
                     " ".join(smoke_dependencies), *binaries)
                 collect_inventory(candidate_scan, temp / "candidate", target)
+                if runtime:
+                    result["runtimeSha256"] = {}
+                    for phase, container in (("baseline", baseline), ("candidate", candidate_scan)):
+                        path = reports / f"runtime-{phase}.json"
+                        export_file(container, "/reports/runtime.json", path, 64 * 1024)
+                        result["runtimeSha256"][phase] = sha256(path)
                 run(sys.executable, str(script_dir / "scan-pair.py"),
                     "--before", str(temp / "baseline"), "--after", str(temp / "candidate"),
                     "--reports", str(reports), "--policy", str(args.policy.resolve()))
             result.update(recipeCommit=build_inputs["recipeCommit"], toolingCommit=build_inputs["toolingCommit"],
                           smoke=True, compatibility=True, pairedScan=args.paired_scan,
                           distroHook=distro_test, approvedSkips=sorted(evidence.skips))
+            if runtime:
+                result["scanComparisonSha256"] = sha256(reports / "vulnerability-comparison.json")
             write_report(reports / "test-evidence.json", json.dumps(result, indent=2) + "\n")
+            if runtime:
+                runtime_proof.verify(reports, policy, platform, recipe)
         finally:
             docker_cleanup("rm", "-f", job, install, signer, baseline, candidate_scan, source_client)
             docker_cleanup("image", "rm", install, image)

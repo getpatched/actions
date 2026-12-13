@@ -129,6 +129,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
       - name: Require upstream and installed test evidence (${{ inputs.tooling_ref }})
+        id: verified_tests
         if: ${{ success() && !inputs.drift }}
         env:
           TARGET: ${{ matrix.target }}
@@ -136,7 +137,7 @@ jobs:
           TOOLING_SHA: ${{ inputs.tooling_ref }}
         run: |
           python3 - "$RUNNER_TEMP/package-reports" <<'PYCODE'
-          import json, os, sys
+          import json, os, subprocess, sys
           from pathlib import Path
           reports = Path(sys.argv[1])
           data = json.loads((reports / "test-evidence.json").read_text())
@@ -148,6 +149,16 @@ jobs:
                   or any(data[k] is not True for k in ("smoke", "compatibility", "pairedScan"))):
               raise SystemExit("Required tests or paired scan missing for this build")
           print("Upstream evidence", data["format"], data["observed"], "approved skips", data["approvedSkips"])
+          required = (os.environ["GITHUB_REPOSITORY"], os.environ["TARGET"]) == (
+              "getpatched/packaging-libpng1.6", "ubuntu-focal-amd64")
+          if required or "runtimeSha256" in data:
+              if set(data.get("runtimeSha256", {})) != {"baseline", "candidate"}:
+                  raise SystemExit("Missing runtime evidence for required target")
+              subprocess.run([sys.executable, "-B", "tooling/scripts/runtime_proof.py",
+                              "--platform", "platform", "--recipe", "recipe",
+                              "--policy", reports.parent / "policy.json", "--reports", reports], check=True)
+              with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+                  print("runtime=true", file=out)
           PYCODE
       - name: Validate required build evidence
         id: validate_build_evidence
@@ -180,6 +191,9 @@ jobs:
           name: package-build-inputs-${{ matrix.target }}-${{ github.run_attempt }}
           path: |
             ${{ runner.temp }}/package-reports/build-inputs.json
+            ${{ runner.temp }}/package-reports/runtime-*.json
+            ${{ steps.verified_tests.outputs.runtime == 'true' && format('{0}/package-reports/signed-apt.txt', runner.temp) || '' }}
+            ${{ steps.verified_tests.outputs.runtime == 'true' && format('{0}/package-reports/vulnerability-*.json', runner.temp) || '' }}
             ${{ runner.temp }}/package-reports/test-evidence.json
             ${{ runner.temp }}/package-reports/installed-tests.txt
             ${{ runner.temp }}/package-reports/build-toolchain.tsv

@@ -10,3 +10,6 @@ esac
 mkdir -p /reports
 cp --dereference "$release_file" /reports/distro-release
 cp /var/lib/dpkg/status /reports/dpkg-status
+if [[ -n "${GETPATCHED_RUNTIME_PLAN:-}" ]]; then
+  python3 -I -B /runtime_evidence.py
+fi
