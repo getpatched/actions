@@ -42,21 +42,25 @@ jobs:
             target: debian-trixie-amd64
             profile: native
           - package: curl
-            ref: 140f313e6330da49d98565454b7ed5bccf3b1355
+            ref: 6bac3352f99a45fd6e4fb82668ba876157254fdc
             target: debian-trixie-amd64
             profile: native
           - package: curl
-            ref: 140f313e6330da49d98565454b7ed5bccf3b1355
+            ref: 6bac3352f99a45fd6e4fb82668ba876157254fdc
             target: debian-trixie-amd64
             profile: openssl
           - package: curl
-            ref: 140f313e6330da49d98565454b7ed5bccf3b1355
+            ref: 6bac3352f99a45fd6e4fb82668ba876157254fdc
             target: debian-trixie-amd64
             profile: gnutls
           - package: curl
-            ref: 140f313e6330da49d98565454b7ed5bccf3b1355
+            ref: 6bac3352f99a45fd6e4fb82668ba876157254fdc
             target: debian-trixie-amd64
             profile: debug-memory
+          - package: curl
+            ref: 6bac3352f99a45fd6e4fb82668ba876157254fdc
+            target: debian-trixie-amd64
+            profile: direct-ipv4
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
