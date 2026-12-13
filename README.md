@@ -148,3 +148,22 @@ aggregate skips, ignored failures and JUnit skips always fail.
 The required artifact includes `test-evidence.json` and `installed-tests.txt`.
 These describe package functionality. Platform separately tests security
 regressions on installed baseline and candidate images before release.
+
+### Supplemental source comparisons
+
+Add both `ci/<target>/test-matrix.json` and `ci/<target>/coverage.sh` to opt in.
+
+```json
+{"schemaVersion":1,"profiles":[{"name":"debug","features":["debug"],"minimum":100}]}
+```
+
+Declare 1–8 unique profiles per target, up to 32 per recipe. Feature labels document intended configuration.
+The hook must check that the requested features are present. It receives the profile name and a new TSV path.
+It runs once per phase as an unprivileged user in separate offline containers from the same builder image.
+The working directory is the unpacked distro source, with recipe patches added only in the patched phase.
+Write one tab-separated `case <ID>` line per expected test before execution. Then emit one `pass <ID>` or
+`fail|skip|disabled|unavailable <ID> <reason-slug>` per test. Use short stable IDs and lower-case reason slugs.
+No case may be missing, skipped, duplicated, failed, added or removed between phases. A nonzero exit also fails.
+Inspect the source-coverage artifact for the two inventories, outcomes, errors, build inputs and changed passes.
+This adds a required CI check. It cannot replace native package tests, installed checks, scans or release evidence.
+Drift checks query signed indexes only.
