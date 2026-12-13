@@ -320,6 +320,7 @@ def main():
             finally:
                 record_container_report(job, temp, reports, "stage", 128)
                 record_container_report(job, temp, reports, "upstream-junit.xml", 2 * 1024 * 1024)
+            stage(reports, "upstream test evidence")
             result = evidence.verify(reports)
             stage(reports, "binary selection")
             selected = temp / "install"

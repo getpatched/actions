@@ -113,6 +113,9 @@ class TestPolicy(unittest.TestCase):
         self.assertNotIn("native", evidence.positive)
         self.assertIn("Unit", evidence.verify(self.root)["positiveSuites"])
         evidence.selected["requiredSuites"].append("More")
+        evidence.observe("Running upstream suite: Warnings")
+        evidence.observe("40 passed, 1 warning in 0.02s")
+        self.assertIn("Warnings", evidence.positive)
         evidence.observe("Running upstream suite: More")
         evidence.observe("Totals: 0 passed, 0 failed, 0 skipped")
         with self.assertRaisesRegex(ValueError, "More"):

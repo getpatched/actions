@@ -20,7 +20,7 @@ POSITIVE = re.compile(
     r"^(?:# PASS:\s+[1-9]|\[ +PASSED +\] [1-9]\d* tests?\.|"
     r"testing 2 byte char in document: 1 2 3 4 done$|dictionary tests succeeded [1-9]|Totals: [1-9]\d* passed, 0 failed, 0 skipped|"
     r"Ok:\s+[1-9]|100% tests passed, 0 tests failed out of [1-9]|"
-    r"(?:=+\s+)?[1-9]\d* passed in |\[ +PASSED +\] [1-9]\d* test\(s\)|"
+    r"(?:=+\s+)?[1-9]\d* passed(?:, \d+ warnings?)? in |\[ +PASSED +\] [1-9]\d* test\(s\)|"
     r"ok [1-9]\d* (?:-|/)|PASS:\s+\S)"
 )
 FAILURE = re.compile(

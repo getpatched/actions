@@ -202,7 +202,7 @@ jobs:
             case "$(cat "$report")" in
               patch) stage='patch application' ;;
               'build and distro tests') stage='build or distro tests' ;;
-              'additional upstream tests') stage='additional upstream tests' ;;
+              'additional upstream tests'|'upstream test evidence') stage="$(cat "$report")" ;;
               'test configuration') stage='test configuration' ;;
               'test data download and checksum verification') stage='test data download and checksum verification' ;;
               'Debian vendor snapshot verification'|'source download and checksum verification'|'pinned build environment'|'start build container'|'binary selection'|'source packaging'|'source selection'|'sign test APT repository'|'signed source retrieval'|'clean install dependency preparation'|'clean install'|'installed package smoke'|'installed package compatibility'|'installed distro tests'|'paired vulnerability scans') stage="$(cat "$report")" ;;
