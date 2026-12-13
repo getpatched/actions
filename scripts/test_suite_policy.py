@@ -64,6 +64,7 @@ class TestPolicy(unittest.TestCase):
                      "OK (skipped=7)", "16: Totals: 1 passed, 0 failed, 1 skipped, 0 blacklisted, 4ms",
                      "ok 1 - case # skip unsupported", "[  FAILED  ] 1 test, listed below:",
                      "FAILED (failures=1)", "Timeout: 1",
+                     "YOU HAVE 1 DISABLED TEST", "Expected Fail: 1", "not ok - remaining case",
                      "23% tests passed, 47 tests failed out of 61", "# SKIP:  1", "# FAIL:  1",
                      "TESTDONE: 1655 tests out of 1656 reported OK: 99%", "Totals: 1 passed, 5 failed, 0 skipped",
                      "TESTINFO: 194 tests were skipped due to these restraints:", "No tests were found!!!"):
@@ -106,6 +107,7 @@ class TestPolicy(unittest.TestCase):
             evidence.verify(self.root)
         evidence.observe("Running upstream suite: Unit")
         evidence.observe("[  PASSED  ] 3 tests.")
+        self.assertNotIn("native", evidence.positive)
         self.assertIn("Unit", evidence.verify(self.root)["positiveSuites"])
         evidence.selected["requiredSuites"].append("More")
         evidence.observe("Running upstream suite: More")
@@ -126,7 +128,8 @@ class TestPolicy(unittest.TestCase):
     def test_junit(self):
         path = self.root / "upstream-junit.xml"
         for cases in ('', '<testcase><failure/></testcase>', '<testcase><skipped/></testcase>',
-                      '<testcase status="notrun"/>', '<testcase/><testcase/>'):
+                      '<testcase status="failed"/>', '<testcase status="error"/>', '<testcase status="ignored"/>',
+                      '<testcase status="notrun"/>' , '<testcase/><testcase/>'):
             path.write_text(f'<testsuite tests="1">{cases}</testsuite>')
             with self.assertRaises(ValueError):
                 junit_cases(path)

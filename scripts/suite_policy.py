@@ -27,17 +27,18 @@ FAILURE = re.compile(
     r"^(?:Test \S+ failed\.|make(?:\[\d+\])?: \[[^\]]*:\s*[^\]]*(?:test|check|fate)[^\]]*\] Error \d+ \(ignored\)|"
     r"\[ *FAILED *\]|FAILED \(|Timeout:\s+[1-9]|Unexpected Pass:\s+[1-9]|"
     r"FAIL-IGNORED\b|IGNORED: failed tests:|The following tests FAILED:|FAIL! +:|"
-    r"(?:FAIL|XPASS):\s+\S+|not ok\s+\d+|# (?:FAIL|XPASS|ERROR):\s+[1-9]|"
+    r"(?:FAIL|XPASS):\s+\S+|(?i:not ok(?:\s|$))|# (?:FAIL|XPASS|ERROR):\s+[1-9]|"
     r"\d+% tests passed, [1-9]\d* tests failed|Fail:\s+[1-9]|"
     r"Totals: \d+ passed, [1-9]\d* failed|No tests were found!!!|"
     r"(?:=+\s+)?(?:\d+ passed, )?[1-9]\d* (?:failed|errors?)\b)"
 )
 SKIP = re.compile(
-    r"^(?:OK \(.*(?:skipped|expected failures)=[1-9]|# (?:SKIP|XFAIL):\s+[1-9]|(?:SKIP|XFAIL):\s+|Skipped:\s+[1-9]|"
+    r"^(?:YOU HAVE [1-9]\d* DISABLED TEST|Expected Fail:\s+[1-9]|"
+    r"OK \(.*(?:skipped|expected failures)=[1-9]|# (?:SKIP|XFAIL):\s+[1-9]|(?:SKIP|XFAIL):\s+|Skipped:\s+[1-9]|"
     r"test \d+ SKIPPED:|TESTINFO: [1-9]\d* tests were skipped|"
     r"\[ *SKIPPED *\]|.*\*\*\*(?:Skipped|Not Run)|"
     r"Totals: .* [1-9]\d* (?:skipped|blacklisted)|(?:=+\s+)?(?:\d+ passed, )?[1-9]\d* (?:skipped|xfailed)\b|"
-    r"(?i:ok \d+ .*#\s*(?:skip|todo)\b))"
+    r"(?i:ok\s+.*#\s*(?:skip|todo)\b))"
 )
 
 
@@ -67,6 +68,8 @@ def plan(root, target, recipe_path):
         if any(type(s.get("setup", False)) is not bool for s in suites):
             raise ValueError("Expected boolean setup flag")
         required = [s["name"] for s in suites if not s.get("setup")]
+        if any(s["name"].strip() == "native" or s["name"].strip() != s["name"] for s in suites):
+            raise ValueError("Reserved or untrimmed upstream suite name")
         if not required:
             raise ValueError("Upstream commands must include tests")
         return {"format": "commands", "minimum": len(suites), "requiredSuites": required}
@@ -84,7 +87,9 @@ def junit_cases(path):
     if root.tag == "testsuites" and not root.findall("testsuite"):
         raise ValueError("Missing suites")
     for item in root.iter():
-        if item.tag in ("error", "failure", "skipped") or item.get("status") in ("notrun", "disabled", "skipped"):
+        if (item.tag in ("error", "failure", "skipped", "ignored", "disabled")
+                or item.get("status", "passed").lower() not in ("passed", "run", "success", "ok")
+                or item.get("result", "passed").lower() not in ("passed", "completed", "success", "ok")):
             raise ValueError(f"JUnit reported {item.tag}")
         if item.tag in ("testsuite", "testsuites"):
             if any(int(item.get(key, "0")) != 0 for key in ("errors", "failures", "skipped", "disabled")):
@@ -136,7 +141,7 @@ class Evidence:
                 if len(self.errors) < 10:
                     self.errors.append(f"Unapproved skip {digest}: {line[:160]}")
 
-        elif self.suite and POSITIVE.match(line):
+        elif self.suite and self.suite != "native" and POSITIVE.match(line):
             self.positive.add(self.suite)
 
     def verify(self, reports):
