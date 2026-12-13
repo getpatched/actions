@@ -1,0 +1,153 @@
+name: Upstream changes and pinned package retries
+on:
+  schedule:
+    - cron: '41 7 * * 3'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: upstream-watch-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  signals:
+    if: github.repository == 'getpatched/actions' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: python3 -B scripts/upstream_watch.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: ${{ !cancelled() }}
+        with:
+          name: upstream-${{ github.run_attempt }}
+          path: upstream.json
+          if-no-files-found: error
+          retention-days: 30
+
+  retry:
+    if: github.repository == 'getpatched/actions' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - package: poppler
+            ref: cdd1dd2b0cb4a02b86d102fd61fcaa05f5e41d3a
+            target: debian-trixie-amd64
+            profile: native
+          - package: curl
+            ref: 140f313e6330da49d98565454b7ed5bccf3b1355
+            target: debian-trixie-amd64
+            profile: native
+          - package: curl
+            ref: 140f313e6330da49d98565454b7ed5bccf3b1355
+            target: debian-trixie-amd64
+            profile: openssl
+          - package: curl
+            ref: 140f313e6330da49d98565454b7ed5bccf3b1355
+            target: debian-trixie-amd64
+            profile: gnutls
+          - package: curl
+            ref: 140f313e6330da49d98565454b7ed5bccf3b1355
+            target: debian-trixie-amd64
+            profile: debug-memory
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: watch
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 20dc96a00b1464032d004d745e774549a4730728
+          path: tooling
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: getpatched/platform
+          ref: 21ee0cf10d18bb76e92d982d4d173459a2031b7a
+          path: platform
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: getpatched/packaging-${{ matrix.package }}
+          ref: ${{ matrix.ref }}
+          path: recipe
+          persist-credentials: false
+      - name: Run isolated pinned diagnostic
+        env:
+          PACKAGE: ${{ matrix.package }}
+          TARGET: ${{ matrix.target }}
+          PROFILE: ${{ matrix.profile }}
+        run: |
+          python3 -B tooling/scripts/recipe_ci.py --platform platform --recipe recipe \
+            --repository "getpatched/packaging-$PACKAGE" --target "$TARGET" > "$RUNNER_TEMP/policy.json"
+          args=(--paired-scan)
+          if [[ "$PROFILE" != native ]]; then args=(--compare-profile "$PROFILE"); fi
+          python3 -B tooling/scripts/build_ci.py --platform platform --recipe recipe \
+            --policy "$RUNNER_TEMP/policy.json" --reports "$RUNNER_TEMP/reports" "${args[@]}"
+      - name: Require native evidence for the pinned inputs
+        if: matrix.profile == 'native'
+        env:
+          PACKAGE: ${{ matrix.package }}
+          TARGET: ${{ matrix.target }}
+          RECIPE_SHA: ${{ matrix.ref }}
+        run: |
+          python3 -B watch/scripts/retry_evidence.py "$RUNNER_TEMP/reports" "$PACKAGE" "$TARGET" \
+            "$RECIPE_SHA" "$(git -C tooling rev-parse HEAD)"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: ${{ !cancelled() }}
+        with:
+          name: diagnostic-${{ matrix.package }}-${{ matrix.target }}-${{ matrix.profile }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/reports/coverage.json
+            ${{ runner.temp }}/reports/build-inputs.json
+            ${{ runner.temp }}/reports/build-toolchain.tsv
+            ${{ runner.temp }}/reports/test-evidence.json
+            ${{ runner.temp }}/reports/signature-verification.txt
+            ${{ runner.temp }}/reports/source-retrieval.txt
+            ${{ runner.temp }}/reports/stage
+          if-no-files-found: error
+          retention-days: 30
+
+  focal-libpng:
+    if: github.repository == 'getpatched/actions' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 110
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: getpatched/platform
+          ref: 24054de8efd0331c9c4a354034e347066db9ffa4
+          path: platform
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 634a9768e50b6794b70cf7acf8585cf96acb6060
+          path: platform/evidence-tooling
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: getpatched/packaging-libpng1.6
+          ref: a53f7908a8ab6c5450b40a0f49d42e5befaf9584
+          path: platform/packaging
+          persist-credentials: false
+      - name: Repeat the installed regression gate without staging
+        working-directory: platform
+        run: python3 -B scripts/build-package.py --source packaging --target ubuntu-focal-amd64 --output build/output
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: ${{ !cancelled() }}
+        with:
+          name: diagnostic-libpng-focal-${{ github.run_attempt }}
+          path: |
+            platform/build/output/baseline-regression.json
+            platform/build/output/patched-regression.json
+            platform/build/output/package-policy.json
+            platform/build/output/release-eligibility.json
+          if-no-files-found: error
+          retention-days: 30
