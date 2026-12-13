@@ -151,11 +151,14 @@ def verify(reports, policy, platform, recipe):
         system = raw.get("Metadata", {}).get("OS", {})
         if (system.get("Family") != build["distribution"].lower() or system.get("Name") != build["releaseVersion"]):
             raise ValueError("Scan distribution mismatch")
-        installed_packages(raw, {p["package"]: p["version"] for p in context["packages"]}, profile["architecture"])
+        report = json.loads(path.read_text())
+        validate_observation(report, context, profile, scan["inventorySha256"])
+        version = policy["baseVersion"] if phase == "baseline" else policy["version"]
+        installed_packages(raw, {p["package"]: p["version"] for p in context["packages"]},
+                           profile["architecture"], source, version, report["compilerVersion"])
         observed[phase] = findings(raw, policy["binaryPackages"])
         if scan["findings"] != [list(item) for item in sorted(observed[phase])]:
             raise ValueError("Inconsistent findings for " + phase)
-        validate_observation(json.loads(path.read_text()), context, profile, scan["inventorySha256"])
     before, after = observed["baseline"], observed["candidate"]
     if (scans["newFindings"] != [list(item) for item in sorted(after - before)]
             or scans["absentFromCandidateScan"] != [list(item) for item in sorted(before - after)]):

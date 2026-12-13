@@ -158,7 +158,11 @@ class ReplayTests(unittest.TestCase):
             scans, hashes = {}, {}
             for phase in ("baseline", "candidate"):
                 inventory = ("a" if phase == "baseline" else "b") * 64
-                ids = [dict(Name=n, Arch="amd64", ID=n+"@"+(versions[n] if phase == "baseline" else version)) for n in names]
+                installed = versions[names[0]] if phase == "baseline" else version
+                release = installed.split("-")[-1]
+                ids = [dict(Name=n, Arch="amd64", ID=n+"@"+installed, Version="1.6.37", Release=release,
+                            SrcName=source, SrcVersion="1.6.37", SrcRelease=release) for n in names]
+                ids.append(dict(Name="gcc-9", ID="gcc-9@9.4.0-1", Arch="amd64", Version="9.4.0", Release="1"))
                 raw = {"Metadata": {"OS": {"Family": "ubuntu", "Name": "20.04"}},
                        "Results": [dict(Class="os-pkgs", Packages=ids)]}
                 scans[phase] = dict(inventorySha256=inventory, findings=[],
@@ -215,7 +219,10 @@ class ReplayTests(unittest.TestCase):
                     save("test-evidence.json", tests)
                     with self.assertRaises(ValueError):
                         verify(root, policy, root, root)
-                for packages in (ids + [ids[0]], [dict(ids[0], Arch="arm64"), *ids[1:]]):
+                for packages in (ids + [ids[0]], [dict(ids[0], Arch="arm64"), *ids[1:]],
+                                 [dict(ids[0], SrcName="unrelated"), *ids[1:]],
+                                 [dict(ids[0], Release="2"), *ids[1:]],
+                                 [*ids[:-1], dict(ids[-1], Version="9.3.0")]):
                     raw["Results"][0]["Packages"] = packages
                     scans["candidate"]["digest"] = save("vulnerability-candidate.json", raw)
                     tests["scanComparisonSha256"] = save("vulnerability-comparison.json", summary)
