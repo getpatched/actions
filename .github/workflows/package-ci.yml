@@ -15,7 +15,7 @@ on:
       paired_scan:
         description: Compare passive OS vulnerability scans of the exact installed baseline and candidate
         type: boolean
-        default: false
+        default: true
 
       recipe_ref:
         description: Full branch ref to monitor in drift mode
@@ -126,6 +126,27 @@ jobs:
             ${{ runner.temp }}/package-reports/vulnerability-*.json
           if-no-files-found: ignore
           retention-days: 14
+      - name: Require upstream and installed test evidence (${{ inputs.tooling_ref }})
+        if: ${{ success() && !inputs.drift }}
+        env:
+          TARGET: ${{ matrix.target }}
+          RECIPE_SHA: ${{ needs.recipe.outputs.recipe_commit }}
+          TOOLING_SHA: ${{ inputs.tooling_ref }}
+        run: |
+          python3 - "$RUNNER_TEMP/package-reports" <<'PYCODE'
+          import json, os, sys
+          from pathlib import Path
+          reports = Path(sys.argv[1])
+          data = json.loads((reports / "test-evidence.json").read_text())
+          inputs = json.loads((reports / "build-inputs.json").read_text())
+          if (data["targetId"] != os.environ["TARGET"] or data["version"] != inputs["candidateVersion"]
+                  or data["source"] != inputs["source"] or data["recipeCommit"] != os.environ["RECIPE_SHA"]
+                  or data["toolingCommit"] != os.environ["TOOLING_SHA"] or data["minimum"] < 1
+                  or data["observed"] < data["minimum"]
+                  or any(data[k] is not True for k in ("smoke", "compatibility", "pairedScan"))):
+              raise SystemExit("Required tests or paired scan missing for this build")
+          print("Upstream evidence", data["format"], data["observed"], "approved skips", data["approvedSkips"])
+          PYCODE
       - name: Validate required build evidence
         id: validate_build_evidence
         if: ${{ success() && !inputs.drift }}
@@ -157,6 +178,8 @@ jobs:
           name: package-build-inputs-${{ matrix.target }}-${{ github.run_attempt }}
           path: |
             ${{ runner.temp }}/package-reports/build-inputs.json
+            ${{ runner.temp }}/package-reports/test-evidence.json
+            ${{ runner.temp }}/package-reports/installed-tests.txt
             ${{ runner.temp }}/package-reports/build-toolchain.tsv
             ${{ runner.temp }}/package-reports/signature-verification.txt
             ${{ runner.temp }}/package-reports/source-retrieval.txt
@@ -179,10 +202,10 @@ jobs:
             case "$(cat "$report")" in
               patch) stage='patch application' ;;
               'build and distro tests') stage='build or distro tests' ;;
-              'additional upstream tests') stage='additional upstream tests' ;;
+              'additional upstream tests'|'upstream test evidence') stage="$(cat "$report")" ;;
               'test configuration') stage='test configuration' ;;
               'test data download and checksum verification') stage='test data download and checksum verification' ;;
-              'Debian vendor snapshot verification'|'source download and checksum verification'|'pinned build environment'|'start build container'|'binary selection'|'source packaging'|'source selection'|'sign test APT repository'|'signed source retrieval'|'clean install dependency preparation'|'clean install'|'installed package smoke test'|'installed package compatibility'|'installed distro tests'|'paired vulnerability scans') stage="$(cat "$report")" ;;
+              'Debian vendor snapshot verification'|'source download and checksum verification'|'pinned build environment'|'start build container'|'binary selection'|'source packaging'|'source selection'|'sign test APT repository'|'signed source retrieval'|'clean install dependency preparation'|'clean install'|'installed package smoke'|'installed package compatibility'|'installed distro tests'|'paired vulnerability scans') stage="$(cat "$report")" ;;
             esac
           fi
           if [[ "$DRIFT" == true ]]; then stage='source drift check'; fi

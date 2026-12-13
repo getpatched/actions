@@ -14,16 +14,30 @@ import tarfile
 import tempfile
 import uuid
 
+from suite_policy import Evidence, distro_results, plan
+
 
 def run(*command):
     subprocess.run(command, check=True)
 
 
-def run_recipe(*command):
+def run_recipe(*command, evidence=None):
     token = uuid.uuid4().hex
     print(f"::stop-commands::{token}", flush=True)
     try:
-        run(*command)
+        if evidence is None:
+            run(*command)
+            return
+        with subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT) as child:
+            while chunk := child.stdout.readline(1024 * 1024):
+                sys.stdout.buffer.write(chunk)
+                sys.stdout.buffer.flush()
+                if len(chunk) == 1024 * 1024:
+                    child.kill()
+                    raise ValueError("Oversize test log line")
+                evidence.observe(chunk.decode(errors="replace"))
+            if child.wait():
+                raise subprocess.CalledProcessError(child.returncode, command)
     finally:
         print(f"::{token}::", flush=True)
 
@@ -210,15 +224,10 @@ def main():
     candidate_scan = image + "-candidate-scan"
     source_client = image + "-source-client"
     stage(reports, "test configuration")
-    for hook in ("upstream.sh", "smoke.sh", "compatibility.sh", "autopkgtest.sh"):
-        relative = f"ci/{target}/{hook}"
-        if (recipe / relative).exists() or (recipe / relative).is_symlink():
-            recipe_path(recipe, relative)
-    suite_config = f"ci/{target}/upstream-tests.json"
-    if (recipe / suite_config).exists() or (recipe / suite_config).is_symlink():
-        recipe_path(recipe, suite_config)
-        if (recipe / f"ci/{target}/upstream.sh").exists():
-            raise ValueError("Configure either upstream-tests.json or upstream.sh, not both")
+    evidence = Evidence(policy, plan(recipe, target, recipe_path))
+    relative = f"ci/{target}/autopkgtest.sh"
+    if (recipe / relative).exists() or (recipe / relative).is_symlink():
+        recipe_path(recipe, relative)
     dependencies = test_dependencies(recipe, target, "dependencies.txt", recipe_path)
     smoke_dependencies = test_dependencies(recipe, target, "smoke-dependencies.txt", recipe_path)
     if (recipe / f"ci/{target}/compatibility.sh").is_file():
@@ -307,10 +316,12 @@ def main():
                     *(mount(temp / "test-assets", "/test-assets") if assets else []),
                     *mount(script_dir / "upstream_tests.py", "/upstream_tests.py"),
                     *mount(platform / "verification/materialize-package.py", "/materialize-package.py"),
-                    builder_id, "bash", "/build.sh", target)
+                    builder_id, "bash", "/build.sh", target, evidence=evidence)
             finally:
                 record_container_report(job, temp, reports, "stage", 128)
                 record_container_report(job, temp, reports, "upstream-junit.xml", 2 * 1024 * 1024)
+            stage(reports, "upstream test evidence")
+            result = evidence.verify(reports)
             stage(reports, "binary selection")
             selected = temp / "install"
             selected.mkdir()
@@ -375,6 +386,8 @@ def main():
                 install, "bash", "/verify-test-source.sh", policy["source"], policy["version"])
             export_file(source_client, "/reports/source-retrieval.txt", reports / "source-retrieval.txt", 64 * 1024)
             export_file(source_client, "/reports/signature-verification.txt", reports / "signature-verification.txt", 4096)
+            evidence.phase = "installed"
+            evidence.suite = None
             stage(reports, "clean install")
             try:
                 run_recipe("docker", "run", "--name", install, "--platform", platform_arg, *isolated,
@@ -383,11 +396,17 @@ def main():
                     *(mount(temp / "source", "/originals") if distro_test else []),
                     install,
                     "bash", "/smoke.sh", target, policy["version"],
-                    " ".join(smoke_dependencies), *binaries)
+                    " ".join(smoke_dependencies), *binaries, evidence=evidence)
+                evidence.finish_phase()
+                export_file(install, "/reports/installed-tests.txt", reports / "installed-tests.txt", 4096)
+                if (reports / "installed-tests.txt").read_text() != f"{target} {policy['version']} smoke compatibility\n":
+                    raise ValueError("Missing installed test evidence")
             finally:
                 record_container_report(install, temp, reports, "stage", 128)
                 record_container_report(install, temp, reports, "autopkgtest-summary.txt", 64 * 1024)
                 record_container_report(install, temp, reports, "compatibility.txt", 4096)
+            if distro_test:
+                result["distroTests"] = distro_results(reports / "autopkgtest-summary.txt")
             if args.paired_scan:
                 stage(reports, "paired vulnerability scans")
                 run_recipe("docker", "run", "--name", baseline, "--platform", platform_arg, *isolated,
@@ -407,8 +426,10 @@ def main():
                 run(sys.executable, str(script_dir / "scan-pair.py"),
                     "--before", str(temp / "baseline"), "--after", str(temp / "candidate"),
                     "--reports", str(reports), "--policy", str(args.policy.resolve()))
-            if not (recipe / f"ci/{target}/smoke.sh").is_file():
-                print(f"::warning::No ordinary-use smoke hook configured for {target}")
+            result.update(recipeCommit=build_inputs["recipeCommit"], toolingCommit=build_inputs["toolingCommit"],
+                          smoke=True, compatibility=True, pairedScan=args.paired_scan,
+                          distroHook=distro_test, approvedSkips=sorted(evidence.skips))
+            write_report(reports / "test-evidence.json", json.dumps(result, indent=2) + "\n")
         finally:
             docker_cleanup("rm", "-f", job, install, signer, baseline, candidate_scan, source_client)
             docker_cleanup("image", "rm", install, image)

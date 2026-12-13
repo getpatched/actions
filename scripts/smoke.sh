@@ -33,31 +33,22 @@ echo "::endgroup::"
 if [[ "${INVENTORY_ONLY:-}" == 1 ]]; then
   exec bash /installed-inventory.sh "$target"
 fi
-if [[ -f /recipe/ci/$target/smoke.sh ]]; then
-  echo "installed package smoke test" > /reports/stage
-  echo "::group::Run installed package smoke tests"
-  bash "/recipe/ci/$target/smoke.sh"
+for hook in smoke compatibility; do
+  test -s "/recipe/ci/$target/$hook.sh"
+  echo "installed package $hook" > /reports/stage
+  echo "::group::Run installed package $hook tests"
+  bash -euo pipefail "/recipe/ci/$target/$hook.sh"
   verify_install "$@"
   echo "::endgroup::"
-else
-  echo "::warning::No ordinary-use smoke hook configured for $target; exact installation verified"
-fi
-if [[ -f /recipe/ci/$target/compatibility.sh ]]; then
-  echo "installed package compatibility" > /reports/stage
-  echo "::group::Run installed package compatibility check"
-  bash "/recipe/ci/$target/compatibility.sh"
-  verify_install "$@"
-  printf 'Compatibility hook passed for %s (%s)\n' "$target" "$version" > /reports/compatibility.txt
-  echo "::endgroup::"
-else
-  printf 'No compatibility hook configured for %s\n' "$target" > /reports/compatibility.txt
-fi
+done
+printf 'Compatibility hook passed for %s (%s)\n' "$target" "$version" > /reports/compatibility.txt
 if [[ -f /recipe/ci/$target/autopkgtest.sh ]]; then
   echo "installed distro tests" > /reports/stage
   echo "::group::Run installed distro tests"
-  bash "/recipe/ci/$target/autopkgtest.sh"
+  bash -euo pipefail "/recipe/ci/$target/autopkgtest.sh"
   verify_install "$@"
   echo "::endgroup::"
 else
   echo "No installed distro test suite configured for $target"
 fi
+printf '%s %s smoke compatibility\n' "$target" "$version" > /reports/installed-tests.txt
