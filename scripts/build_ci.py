@@ -385,6 +385,8 @@ def main():
                 install, "bash", "/verify-test-source.sh", policy["source"], policy["version"])
             export_file(source_client, "/reports/source-retrieval.txt", reports / "source-retrieval.txt", 64 * 1024)
             export_file(source_client, "/reports/signature-verification.txt", reports / "signature-verification.txt", 4096)
+            evidence.phase = "installed"
+            evidence.suite = None
             stage(reports, "clean install")
             try:
                 run_recipe("docker", "run", "--name", install, "--platform", platform_arg, *isolated,

@@ -15,18 +15,27 @@ NATIVE = {
     "openssh": r"^test_\w+: .*? ([1-9]\d*) tests ok\s*$",
     "fate": r"^TEST\s+(\S+)\s*$",
 }
+# Only count harness results after the upstream runner announces a command.
+POSITIVE = re.compile(
+    r"^(?:# PASS:\s+[1-9]|\[ +PASSED +\] [1-9]\d* tests?\.|"
+    r"dictionary tests succeeded [1-9]|Totals: [1-9]\d* passed, 0 failed, 0 skipped|"
+    r"Ok:\s+[1-9]|100% tests passed, 0 tests failed out of [1-9]|"
+    r"(?:=+\s+)?[1-9]\d* passed in |\[ +PASSED +\] [1-9]\d* test\(s\)|"
+    r"ok [1-9]\d* (?:-|/)|PASS:\s+\S)"
+)
 FAILURE = re.compile(
-    r"^(?:FAIL-IGNORED\b|IGNORED: failed tests:|The following tests FAILED:|FAIL! +:|"
+    r"^(?:Test \S+ failed\.|make(?:\[\d+\])?: \[[^\]]*:\s*[^\]]*(?:test|check|fate)[^\]]*\] Error \d+ \(ignored\)|"
+    r"FAIL-IGNORED\b|IGNORED: failed tests:|The following tests FAILED:|FAIL! +:|"
     r"(?:FAIL|XPASS):\s+\S+|not ok\s+\d+|# (?:FAIL|XPASS|ERROR):\s+[1-9]|"
     r"\d+% tests passed, [1-9]\d* tests failed|Fail:\s+[1-9]|"
     r"Totals: \d+ passed, [1-9]\d* failed|No tests were found!!!|"
     r"(?:=+\s+)?(?:\d+ passed, )?[1-9]\d* (?:failed|errors?)\b)"
 )
 SKIP = re.compile(
-    r"^(?:# (?:SKIP|XFAIL):\s+[1-9]|(?:SKIP|XFAIL):\s+|Skipped:\s+[1-9]|"
+    r"^(?:OK \(.*(?:skipped|expected failures)=[1-9]|# (?:SKIP|XFAIL):\s+[1-9]|(?:SKIP|XFAIL):\s+|Skipped:\s+[1-9]|"
     r"test \d+ SKIPPED:|TESTINFO: [1-9]\d* tests were skipped|"
     r"\[ *SKIPPED *\]|.*\*\*\*(?:Skipped|Not Run)|"
-    r"Totals: .* [1-9]\d* skipped|(?:=+\s+)?(?:\d+ passed, )?[1-9]\d* (?:skipped|xfailed)\b|"
+    r"Totals: .* [1-9]\d* (?:skipped|blacklisted)|(?:=+\s+)?(?:\d+ passed, )?[1-9]\d* (?:skipped|xfailed)\b|"
     r"ok \d+ .*#\s*(?:SKIP|TODO)\b)"
 )
 
@@ -53,7 +62,7 @@ def plan(root, target, recipe_path):
             raise ValueError("Expected a supported native format and positive minimum")
         return record
     if path.name == "upstream-tests.json":
-        return {"format": "junit", "minimum": len(load_suites(path))}
+        return {"format": "commands", "minimum": len(load_suites(path))}
     if not path.read_text().strip():
         raise ValueError("Empty upstream.sh")
     return {"format": "junit", "minimum": 1}
@@ -86,21 +95,33 @@ class Evidence:
         self.approvals = approvals if approvals is not None else json.loads(
             Path(__file__).with_name("approved-skips.json").read_text())
         self.native = 0
+        self.phase = "build"
+        self.suite = None
+        self.positive = set()
         self.errors = []
         self.skips = set()
 
     def observe(self, text):
         line = re.sub(r"\x1b\[[0-9;]*m", "", text).strip()
+        line = re.sub(r"^\d+:\s+(?=(?:Totals:|FAIL!|SKIP))", "", line)
         fmt = self.selected["format"]
+        if line.startswith("Running upstream suite: "):
+            self.suite = line.removeprefix("Running upstream suite: ")
+        elif self.suite and POSITIVE.match(line):
+            self.positive.add(self.suite)
         if fmt in NATIVE and (match := re.fullmatch(NATIVE[fmt], line)):
             self.native += 1 if fmt == "fate" else int(match[1])
-        if FAILURE.match(line) or re.match(r"^TESTDONE: (\d+) tests out of (?!\1 )\d+ reported OK", line):
+        curl = re.match(r"^TESTDONE: (\d+) tests out of (\d+) reported OK", line)
+        if FAILURE.match(line) or (curl and curl[1] != curl[2]):
             if len(self.errors) < 10:
                 self.errors.append(line[:200])
         elif SKIP.match(line):
             digest = hashlib.sha256(line.encode()).hexdigest()
             for item in self.approvals:
-                if (all(item.get(k) == v for k, v in self.identity.items())
+                if (re.match(r"^(?:test [0-9]+ SKIPPED:|SKIP: \S)", line)
+                        and self.suite and item.get("suite") == self.suite
+                        and item.get("phase") == self.phase and digest not in self.skips
+                        and all(item.get(k) == v for k, v in self.identity.items())
                         and item.get("lineSha256") == digest and item.get("reason", "").strip()
                         and re.fullmatch(r"https://github.com/getpatched/actions/pull/[1-9]\d*", item.get("review", ""))
                         and date.fromisoformat(item["expires"]) >= date.today()):
@@ -113,8 +134,11 @@ class Evidence:
     def verify(self, reports):
         if self.errors:
             raise ValueError("Test evidence rejected: " + repr(self.errors))
+        if self.selected["format"] == "commands" and not self.positive:
+            raise ValueError("No passing upstream harness results in command output")
         count = (junit_cases(reports / "upstream-junit.xml")
-                 if self.selected["format"] == "junit" else self.native)
+                 if self.selected["format"] in ("junit", "commands") else self.native)
         if count < self.selected["minimum"]:
             raise ValueError(f"Insufficient upstream test evidence: {count} for {self.selected}")
-        return {**self.identity, **self.selected, "observed": count, "approvedSkips": sorted(self.skips)}
+        return {**self.identity, **self.selected, "observed": count,
+                "positiveSuites": sorted(self.positive), "approvedSkips": sorted(self.skips)}

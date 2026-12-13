@@ -53,11 +53,15 @@ class TestPolicy(unittest.TestCase):
             evidence = Evidence(POLICY, dict(format=fmt, minimum=1))
             with self.assertRaises(ValueError):
                 evidence.verify(self.root)
+            evidence.observe("make[5]: [Makefile:1173: xmlcatalog.1] Error 127 (ignored)")
             evidence.observe(line)
             self.assertEqual(evidence.verify(self.root)["observed"], 1)
 
     def test_zero_exit_cannot_hide_failures(self):
         for line in ("FAIL-IGNORED 1510: flaky", "IGNORED: failed tests: 1510",
+                     "make[1]: [debian/rules:56: override_dh_auto_test] Error 25 (ignored)",
+                     "Test checkasm-aacencdsp failed. Look at tests/data/fate/checkasm-aacencdsp.err for details.",
+                     "OK (skipped=7)", "16: Totals: 1 passed, 0 failed, 1 skipped, 0 blacklisted, 4ms",
                      "23% tests passed, 47 tests failed out of 61", "# SKIP:  1", "# FAIL:  1",
                      "TESTDONE: 1655 tests out of 1656 reported OK: 99%", "Totals: 1 passed, 5 failed, 0 skipped",
                      "TESTINFO: 194 tests were skipped due to these restraints:", "No tests were found!!!"):
@@ -70,16 +74,40 @@ class TestPolicy(unittest.TestCase):
 
     def test_approval_scope(self):
         line = "test 0096 SKIPPED: debug unavailable"
-        record = dict(POLICY, reason="Debug-only build", expires=date.today().isoformat(),
+        record = dict(POLICY, phase="build", suite="example", reason="Debug-only build", expires=date.today().isoformat(),
                       review="https://github.com/getpatched/actions/pull/42",
                       lineSha256=hashlib.sha256(line.encode()).hexdigest())
-        for change in ({}, {"version": "2"}, {"source": "other"}, {"targetId": "other"},
+        for change in ({}, {"suite": "different"}, {"phase": "installed"}, {"version": "2"}, {"source": "other"}, {"targetId": "other"},
                        {"reason": ""}, {"review": ""}, {"lineSha256": "bad"},
                        {"expires": (date.today() - timedelta(days=1)).isoformat()}):
             evidence = Evidence(POLICY, NATIVE, [record | change])
+            evidence.observe("Running upstream suite: example")
             evidence.observe(line)
             self.assertEqual(bool(evidence.errors), bool(change))
             self.assertEqual(bool(evidence.skips), not change)
+
+        evidence = Evidence(POLICY, NATIVE, [record])
+        evidence.observe("Running upstream suite: example")
+        evidence.observe(line)
+        evidence.observe(line)
+        self.assertTrue(evidence.errors)
+        aggregate = "# SKIP:  1"
+        evidence = Evidence(POLICY, NATIVE, [record | {"lineSha256": hashlib.sha256(aggregate.encode()).hexdigest()}])
+        evidence.observe("Running upstream suite: example")
+        evidence.observe(aggregate)
+        self.assertTrue(evidence.errors)
+
+    def test_successful_command_is_not_test_evidence(self):
+        (self.root / "upstream-junit.xml").write_text('<testsuite tests="1"><testcase/></testsuite>')
+        evidence = Evidence(POLICY, dict(format="commands", minimum=1))
+        evidence.observe("# PASS:  2")
+        evidence.observe("Running upstream suite: Configure")
+        evidence.observe("Build completed")
+        with self.assertRaisesRegex(ValueError, "No passing"):
+            evidence.verify(self.root)
+        evidence.observe("Running upstream suite: Unit")
+        evidence.observe("[  PASSED  ] 3 tests.")
+        self.assertEqual(evidence.verify(self.root)["positiveSuites"], ["Unit"])
 
     def test_junit(self):
         path = self.root / "upstream-junit.xml"

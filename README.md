@@ -109,6 +109,7 @@ Select one upstream evidence source per target, including CI baselines.
   refer to CTest entries, Automake passes, unit assertions or FATE invocations.
 * `upstream-tests.json` runs the declared commands after the distro build.
   Each must check its own case count or assertions. JUnit counts commands.
+  At least one command must emit a recognized passing harness summary.
 * `upstream.sh` must produce a nonempty `/reports/upstream-junit.xml` with
   consistent test counts and no errors, failures, disabled or skipped cases.
 
@@ -120,9 +121,11 @@ Never suppress a failed test. For a genuine native skip, document the exact
 case, reason and alternative coverage in a shared Actions PR. Independent
 approval is required before merging a record in `scripts/approved-skips.json`
 with `source`, `targetId`, exact candidate `version`, `lineSha256` of the
-trimmed output line without its newline or ANSI color codes, `reason`, `review`
+trimmed output line without its newline or ANSI color codes, `phase` (build),
+`suite` (the upstream command name), `reason`, `review`
 (the PR URL) and an ISO `expires` date. No exceptions ship by default.
-Ignored failures and JUnit skips cannot be approved by this mechanism.
+Only a single named SKIP line in a named suite can be approved. Repeats,
+aggregate skips, ignored failures and JUnit skips always fail.
 
 The required artifact includes `test-evidence.json` and `installed-tests.txt`.
 These describe package functionality. Platform separately tests security
