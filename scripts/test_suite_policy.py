@@ -271,6 +271,25 @@ class TestPolicy(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     evidence.verify(self.root)
 
+    def test_tap_skipped_directive_rejects_even_with_an_approved_skip(self):
+        # Debian's Focal t__80proxy.t___syslogd.patch prints this exact line, which Perl counts as a pass.
+        skip = "ok 2 # skip developer tests"
+        proxy = "t/80proxy.t ....................."
+        for line in ("ok 1 # skipped No syslogd in Debian build environments.",
+                     "ok 1 # SKIPPED No syslogd", "ok 1 #Skipped No syslogd", "ok 1 # skipped",
+                     "ok 1 # skipped未設定"):
+            with self.subTest(line=line):
+                evidence = observed([HEADER, "1..2", "ok 1", skip, "ok", proxy, "1..1", line, "ok",
+                                     "100% tests passed, 0 tests failed out of 1"],
+                                    [tap_record(skip), tap_record(line, file="t/80proxy.t")])
+                self.assertEqual(evidence.skips, {f"t/01basics.t:{hashlib.sha256(skip.encode()).hexdigest()}"})
+                self.assertEqual(evidence.native, 1)
+                with self.assertRaises(ValueError):
+                    evidence.verify(self.root)
+        evidence = observed([proxy, "1..1", "ok 1 # skippedness is not a directive", "ok",
+                             "100% tests passed, 0 tests failed out of 1"], [])
+        self.assertFalse(evidence.errors)
+
     def test_tap_plan_skip_is_independent_of_count_and_assertion_approval(self):
         skip = "ok 2 # skip developer tests"
         summary = "skipped: 0 databases configured"

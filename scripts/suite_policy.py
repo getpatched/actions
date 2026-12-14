@@ -38,7 +38,7 @@ SKIP = re.compile(
     r"test \d+ SKIPPED:|TESTINFO: [1-9]\d* tests were skipped|"
     r"\[ *SKIPPED *\]|.*\*\*\*(?:Skipped|Not Run)|"
     r"Totals: .* [1-9]\d* (?:skipped|blacklisted)|(?:=+\s+)?(?:\d+ passed, )?[1-9]\d* (?:skipped|xfailed)\b|"
-    r"(?i:ok(?a:\b).*#\s*(?:skip|todo)(?a:\b)))"
+    r"(?i:ok(?a:\b).*#\s*(?:skip(?:ped)?|todo)(?a:\b)))"
 )
 LEGACY_SKIP = re.compile(r"^(?:test [0-9]+ SKIPPED:|SKIP: \S)")
 # Verbose Test::Harness prints a t/ file header, then that file's TAP and diagnostics.
