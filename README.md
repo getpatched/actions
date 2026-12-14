@@ -146,6 +146,28 @@ trimmed output line without its newline or ANSI color codes, `phase` (build),
 Under that rule only a single named SKIP line in a named suite can be approved. Repeats,
 unreconciled aggregate skips, ignored failures and JUnit skips always fail.
 
+A record with a `file` field instead approves one native Perl TAP skip
+`ok <N> # skip <reason>`, with a positive ASCII number, nonempty reason and no
+description, `#`, backslash or second `skip`/`todo` directive. It applies only to the
+distribution build's `native` suite in the build phase, never after an upstream command starts,
+and only inside the current verbose Test::Harness header for that exact `t/` file,
+such as `t/01basics.t ........`. Every other record field is checked as above,
+and `lineSha256` uses the same normalized line. Once a plan or numbered assertion
+follows the header, diagnostics and blank lines keep the context. If diagnostics
+come first, a positive plan or a non-skipped first assertion must precede the skip.
+The builder emits `GP-NATIVE-END` after the distribution build, before additional
+upstream hooks. The context also ends at any other or invalid
+harness header, the bare `ok`/`not ok` file result, `skipped:`, `Dubious`, `Failed`
+or summary lines, and at suite, phase and preparation boundaries. Any change
+of CTest stream number (including the prefix appearing or disappearing)
+requires a fresh header. The prefix is removed before hashing.
+Records without `file` never approve TAP lines. Records with `file` never
+approve other skips. The same line in another file needs its own record. A
+repeat in the same file fails. `approvedSkips` reports `<file>:<lineSha256>` for these records
+and the plain digest for others. TODO, `not ok`, `1..0` skip-all and every other
+skip form are still rejected. Review each record against the full build log and
+the upstream reason for the skip.
+
 The required artifact includes `test-evidence.json` and `installed-tests.txt`.
 These describe package functionality. Platform separately tests security
 regressions on installed baseline and candidate images before release.

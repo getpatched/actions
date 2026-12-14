@@ -26,19 +26,37 @@ FAILURE = re.compile(
     r"^(?:IGNORE\s+\S+|\d+%: Checks: \d+, Failed: [1-9]|Test \S+ failed\.|make(?:\[\d+\])?: \[[^\]]*:\s*[^\]]*(?:test|check|fate)[^\]]*\] .+ \(ignored\)|"
     r"\[ *FAILED *\]|FAILED \(|Timeout:\s+[1-9]|Unexpected Pass:\s+[1-9]|"
     r"FAIL-IGNORED\b|IGNORED: failed tests:|The following tests FAILED:|(?:FAIL!|XPASS|XFAIL|SKIP)\s+:|"
-    r"(?:FAIL|XPASS):\s+\S+|(?i:not ok(?:\s|$))|# (?:FAIL|XPASS|ERROR):\s+[1-9]|"
+    r"(?:FAIL|XPASS):\s+\S+|(?i:not\s+ok(?a:\b))|# (?:FAIL|XPASS|ERROR):\s+[1-9]|"
     r"\d+% tests passed, [1-9]\d* tests failed|Fail:\s+[1-9]|"
     r"Totals: \d+ passed, [1-9]\d* failed|No tests were found!!!|"
     r"(?:=+\s+)?(?:\d+ passed, )?[1-9]\d* (?:failed|errors?)\b)"
 )
+# Byte-oriented Perl TAP uses ASCII word boundaries even next to UTF-8 reasons.
 SKIP = re.compile(
-    r"^(?:(?i:1\.\.0\s*#\s*skip\b)|YOU HAVE [1-9]\d* DISABLED TEST|Expected Fail:\s+[1-9]|"
+    r"^(?:(?i:1\.\.[0-9]+\s*#\s*(?:skip|todo)(?a:\b))|YOU HAVE [1-9]\d* DISABLED TEST|Expected Fail:\s+[1-9]|"
     r"OK \(.*(?:skipped|expected failures)=[1-9]|# (?:SKIP|XFAIL):\s+[1-9]|(?:SKIP|XFAIL):\s+|Skipped:\s+[1-9]|"
     r"test \d+ SKIPPED:|TESTINFO: [1-9]\d* tests were skipped|"
     r"\[ *SKIPPED *\]|.*\*\*\*(?:Skipped|Not Run)|"
     r"Totals: .* [1-9]\d* (?:skipped|blacklisted)|(?:=+\s+)?(?:\d+ passed, )?[1-9]\d* (?:skipped|xfailed)\b|"
-    r"(?i:ok\s+.*#\s*(?:skip|todo)\b))"
+    r"(?i:ok(?a:\b).*#\s*(?:skip|todo)(?a:\b)))"
 )
+LEGACY_SKIP = re.compile(r"^(?:test [0-9]+ SKIPPED:|SKIP: \S)")
+# Verbose Test::Harness prints a t/ file header, then that file's TAP and diagnostics.
+TAP_FILE = re.compile(r"(t/(?:[A-Za-z0-9_-][A-Za-z0-9_.-]*/)*[A-Za-z0-9_-][A-Za-z0-9_.-]*\.t) \.{2,}")
+# Harness field separators apply to any filename, including spaces, timer
+# prefixes and other extensions. Only TAP_FILE may establish an approval.
+TAP_DOTS = re.compile(r"\s\.{2,}(?:\s+|$)")
+TAP_BARE_FILE = re.compile(r"(?:\S*/)?(?:t|xt)/.*|\S+\.t(?:\s.*)?")
+TAP_REJECTED = re.compile(
+    r"Bailout called\.|FAILED--Further testing stopped\b|"
+    r"1\.\.0+\b|(?i:1\.\.[0-9]+\s*todo\b|TODO passed:)|Bail out!|Dubious, |Failed [1-9][0-9]*/[0-9]+ subtests?\b|"
+    r"Failed [1-9][0-9]*/[0-9]+ test programs?\b|No subtests run\b|Result: (?:FAIL|NOTESTS)\b|"
+    r"\(less [1-9][0-9]* skipped subtests?\b|skipped:(?!\s*0\b)", re.ASCII)
+TAP_END = re.compile(r"(?:not )?ok(?:\s+<?[0-9]+\s+(?:ms|s)\b.*)?|skipped: .*|Dubious, .*|Failed [0-9]+/[0-9]+ subtests.*|"
+                     r"No subtests run|All tests successful\.|Files=[0-9]+, Tests=[0-9]+.*|Result: .*|"
+                     r"Test Summary Report.*", re.ASCII)
+TAP_LINE = re.compile(r"(?:not )?ok [0-9]+(?:\s|$)|1\.\.[0-9]+(?:\s|$)", re.ASCII)
+TAP_SKIP = re.compile(r"ok [1-9][0-9]* # skip (?!.*\b(?i:skip|todo)\b)[^#\\\s][^#\\]*", re.ASCII)
 
 
 def build_user(root, target, recipe_path):
@@ -156,9 +174,42 @@ class Evidence:
         self.skips = set()
         self.preparation = None
         self.harness = None
+        self.tap_file = None
+        self.tap_state = None
+        self.tap_stream = None
+        self.upstream = False
+
+    def observe_tap(self, line):
+        # Ellipses in test descriptions, skip reasons and diagnostics are not file separators.
+        header_candidate = not (TAP_LINE.match(line) or LEGACY_SKIP.match(line) or line.startswith("#"))
+        rejected = TAP_REJECTED.match(line) or header_candidate and any(
+            TAP_REJECTED.match(line, dots.end()) or line.startswith("skipped:", dots.end())
+            for dots in TAP_DOTS.finditer(line)
+        )
+        # A harness skip reason can start with zero, unlike a standalone test counter.
+        if (rejected or (self.tap_file and line.startswith("skipped:"))) and len(self.errors) < 10:
+            self.errors.append(line[:200])
+        if line == "GP-NATIVE-END" or line.startswith("Running upstream suite: "):
+            self.upstream = True
+        if self.upstream or self.phase != "build" or self.suite != "native":
+            self.tap_file = None
+        elif header := TAP_FILE.fullmatch(line):
+            self.tap_file = header[1]
+            self.tap_state = "header"
+        elif self.tap_file:
+            if line.startswith("#") and self.tap_state == "active":
+                return
+            if (header_candidate and TAP_DOTS.search(line)) or TAP_BARE_FILE.fullmatch(line) or TAP_END.fullmatch(line):
+                self.tap_file = None
+            elif self.tap_state == "preamble":
+                if re.match(r"^(?:1\.\.[1-9][0-9]*|ok 1)(?:\s|$)", line) and not SKIP.match(line):
+                    self.tap_state = "active"
+            elif self.tap_state == "header":
+                self.tap_state = "active" if TAP_LINE.match(line) else "preamble"
 
     def observe(self, text):
         if text.startswith("GP-PREPARE: "):
+            self.tap_file = None
             if self.phase != "build" or self.suite == "preparation":
                 raise ValueError("Unexpected preparation output")
             if self.preparation is None:
@@ -167,7 +218,16 @@ class Evidence:
             self.preparation.observe(text.removeprefix("GP-PREPARE: "))
             return
         line = re.sub(r"\x1b\[[0-9;]*m", "", text).strip()
-        line = re.sub(r"^\d+:\s+", "", line)
+        # CTest can interleave numbered streams. Require a fresh header after a switch.
+        # A prefixed blank line becomes "2:" after trimming and still identifies its stream.
+        prefix = re.match(r"^(\d+):(?:\s+|$)", line)
+        stream = prefix[1] if prefix else None
+        if stream != self.tap_stream:
+            self.tap_file = None
+            self.tap_stream = stream
+        if prefix:
+            line = line[prefix.end():]
+        self.observe_tap(line)
         if self.harness and self.phase == "build" and self.harness.observe(line):
             return
         fmt = self.selected["format"]
@@ -203,24 +263,32 @@ class Evidence:
                 self.errors.append(line[:200])
         elif SKIP.match(line):
             digest = hashlib.sha256(line.encode()).hexdigest()
+            # Legacy records omit "file" and report the digest; TAP records report "<file>:<digest>".
+            file = identity = None
+            if self.tap_file and self.tap_state == "active" and TAP_SKIP.fullmatch(line):
+                file = self.tap_file
+                identity = f"{file}:{digest}"
+            elif LEGACY_SKIP.match(line):
+                identity = digest
             for item in self.approvals:
-                if (re.match(r"^(?:test [0-9]+ SKIPPED:|SKIP: \S)", line)
-                        and self.suite and item.get("suite") == self.suite
-                        and item.get("phase") == self.phase and digest not in self.skips
+                if (identity and self.suite and item.get("suite") == self.suite
+                        and item.get("phase") == self.phase and identity not in self.skips
+                        and (item.get("file") == file if file else "file" not in item)
                         and all(item.get(k) == v for k, v in self.identity.items())
                         and item.get("lineSha256") == digest and item.get("reason", "").strip()
                         and re.fullmatch(r"https://github.com/getpatched/actions/pull/[1-9]\d*", item.get("review", ""))
                         and date.fromisoformat(item["expires"]) >= date.today()):
-                    self.skips.add(digest)
+                    self.skips.add(identity)
                     break
             else:
                 if len(self.errors) < 10:
-                    self.errors.append(f"Unapproved skip {digest}: {line[:160]}")
+                    self.errors.append(f"Unapproved skip {identity or digest}: {line[:160]}")
 
         elif self.suite and self.suite != "native" and POSITIVE.match(line):
             self.positive.add(self.suite)
 
     def finish_phase(self):
+        self.tap_file = None
         if self.harness:
             self.harness.finish()
         if self.preparation is not None:

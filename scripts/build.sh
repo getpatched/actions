@@ -28,6 +28,7 @@ if [[ -f "$prepare" ]]; then
   printf '\n'
 fi
 dpkg-buildpackage -b -us -uc -j1
+printf '\nGP-NATIVE-END\n'
 cp /build/*.buildinfo /reports/
 config="/recipe/ci/$1/upstream-tests.json"
 hook="/recipe/ci/$1/upstream.sh"
