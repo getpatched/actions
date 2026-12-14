@@ -220,6 +220,12 @@ Drift checks query signed indexes only.
 
 ### Upstream tracking and retries
 
+For all maintained recipes and CI baselines, start with the
+[daily Platform maintenance queue](https://github.com/getpatched/platform/blob/main/docs/maintenance.md).
+It checks public metadata and current Package CI outcomes. Keep authenticated
+archive drift jobs and the pinned diagnostics below. An issue alone cannot
+establish that a package needs a patch or authorize a release.
+
 [Upstream watch](.github/workflows/upstream-watch.yml) runs Wednesdays at 07:41 UTC and on manual
 dispatch from main. It checks public metadata for the Poppler fixture and signing change, the libpng
 issue, curl's disabled list and Debian Trixie stable versions of the proxy, GnuTLS, GPG and Poppler tools.
