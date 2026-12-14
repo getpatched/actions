@@ -174,12 +174,14 @@ class Evidence:
         self.skips = set()
         self.preparation = None
         self.harness = None
+        # build_ci.py may set an inherited_tap.Inherited checker from trusted Actions policy only.
+        self.inherited = None
         self.tap_file = None
         self.tap_state = None
         self.tap_stream = None
         self.upstream = False
 
-    def observe_tap(self, line):
+    def observe_tap(self, line, claimed=None):
         # Ellipses in test descriptions, skip reasons and diagnostics are not file separators.
         header_candidate = not (TAP_LINE.match(line) or LEGACY_SKIP.match(line) or line.startswith("#"))
         rejected = TAP_REJECTED.match(line) or header_candidate and any(
@@ -187,7 +189,7 @@ class Evidence:
             for dots in TAP_DOTS.finditer(line)
         )
         # A harness skip reason can start with zero, unlike a standalone test counter.
-        if (rejected or (self.tap_file and line.startswith("skipped:"))) and len(self.errors) < 10:
+        if (rejected or (self.tap_file and line.startswith("skipped:"))) and not claimed and len(self.errors) < 10:
             self.errors.append(line[:200])
         if line == "GP-NATIVE-END" or line.startswith("Running upstream suite: "):
             self.upstream = True
@@ -208,6 +210,11 @@ class Evidence:
                 self.tap_state = "active" if TAP_LINE.match(line) else "preamble"
 
     def observe(self, text):
+        # The inherited checker sees every raw build line of the native suite, including markers.
+        # A claimed line is deferred, not accepted: finish_phase() rejects it unless it matches
+        # the reviewed stock inventory exactly.
+        claimed = (self.inherited.observe(text)
+                   if self.inherited and self.phase == "build" and self.suite == "native" else None)
         if text.startswith("GP-PREPARE: "):
             self.tap_file = None
             if self.phase != "build" or self.suite == "preparation":
@@ -227,7 +234,7 @@ class Evidence:
             self.tap_stream = stream
         if prefix:
             line = line[prefix.end():]
-        self.observe_tap(line)
+        self.observe_tap(line, claimed)
         if self.harness and self.phase == "build" and self.harness.observe(line):
             return
         fmt = self.selected["format"]
@@ -258,14 +265,16 @@ class Evidence:
         pytest_summary = re.match(r"^(?:=+\s+)?\d+ (?:passed|failed|skipped|xfailed|xpassed|errors?)\b", line)
         incomplete = pytest_summary and re.search(r"\b[1-9]\d* (?:failed|skipped|xfailed|xpassed|errors?|deselected)\b", line)
         distro = self.phase == "installed" and re.match(r"^\S+\s+(?:SKIP|FAIL|FLAKY)\b", line)
-        if FAILURE.match(line) or (curl and curl[1] != curl[2]) or incomplete or distro:
+        if claimed:
+            pass  # Decided by self.inherited.finish() in finish_phase().
+        elif FAILURE.match(line) or (curl and curl[1] != curl[2]) or incomplete or distro:
             if len(self.errors) < 10:
                 self.errors.append(line[:200])
         elif SKIP.match(line):
             digest = hashlib.sha256(line.encode()).hexdigest()
             # Legacy records omit "file" and report the digest; TAP records report "<file>:<digest>".
             file = identity = None
-            if self.tap_file and self.tap_state == "active" and TAP_SKIP.fullmatch(line):
+            if not self.inherited and self.tap_file and self.tap_state == "active" and TAP_SKIP.fullmatch(line):
                 file = self.tap_file
                 identity = f"{file}:{digest}"
             elif LEGACY_SKIP.match(line):
@@ -297,6 +306,8 @@ class Evidence:
             raise ValueError("Truncated Automake summary")
         if self.errors:
             raise ValueError("Test evidence rejected: " + repr(self.errors))
+        if self.inherited:
+            self.skips.update(self.inherited.finish())
 
     def verify(self, reports):
         self.finish_phase()
@@ -308,5 +319,8 @@ class Evidence:
                  if self.selected["format"] in ("junit", "commands") else self.native)
         if count < self.selected["minimum"]:
             raise ValueError(f"Insufficient upstream test evidence: {count} for {self.selected}")
-        return {**self.identity, **self.selected, "observed": count,
-                "positiveSuites": sorted(self.positive), "approvedSkips": sorted(self.skips)}
+        result = {**self.identity, **self.selected, "observed": count,
+                  "positiveSuites": sorted(self.positive), "approvedSkips": sorted(self.skips)}
+        if self.inherited:
+            result["inheritedTap"] = self.inherited.summary()
+        return result

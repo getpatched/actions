@@ -155,7 +155,8 @@ such as `t/01basics.t ........`. Every other record field is checked as above,
 and `lineSha256` uses the same normalized line. Once a plan or numbered assertion
 follows the header, diagnostics and blank lines keep the context. If diagnostics
 come first, a positive plan or a non-skipped first assertion must precede the skip.
-The builder emits `GP-NATIVE-END` after the distribution build, before additional
+The builder emits `GP-NATIVE-BEGIN` immediately before `dpkg-buildpackage` and
+`GP-NATIVE-END` after the distribution build, before additional
 upstream hooks. The context also ends at any other or invalid
 harness header, the bare `ok`/`not ok` file result, `skipped:`, `Dubious`, `Failed`
 or summary lines, and at suite, phase and preparation boundaries. Any change
@@ -167,6 +168,15 @@ repeat in the same file fails. `approvedSkips` reports `<file>:<lineSha256>` for
 and the plain digest for others. TODO, `not ok`, `1..0` skip-all and every other
 skip form are still rejected. Review each record against the full build log and
 the upstream reason for the skip.
+
+Some native verbose Perl Test::Harness suites inherit upstream skips, `# skipped`
+lines, file-level skips or `# TODO` failures in every build. For these, an
+independently reviewed record in `scripts/inherited-tap.json` can accept exactly the
+exceptions from a stock control build. That build must use the same source
+descriptor, toolchain inventory and test dependencies. The file ships empty. Recipes
+cannot opt in. New, changed, missing or duplicated exceptions still fail. See
+[INHERITED-TAP.md](INHERITED-TAP.md) for the record format, the
+`scripts/inherited_tap.py` review helper and the review procedure.
 
 The required artifact includes `test-evidence.json` and `installed-tests.txt`.
 These describe package functionality. Platform separately tests security

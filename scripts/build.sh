@@ -27,6 +27,7 @@ if [[ -f "$prepare" ]]; then
   bash -euo pipefail "$prepare" native 2>&1 | sed 's/^/GP-PREPARE: /'
   printf '\n'
 fi
+printf '\nGP-NATIVE-BEGIN\n'
 dpkg-buildpackage -b -us -uc -j1
 printf '\nGP-NATIVE-END\n'
 cp /build/*.buildinfo /reports/

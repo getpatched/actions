@@ -16,6 +16,7 @@ import uuid
 
 import case_matrix
 import applicability
+import inherited_tap
 import runtime_proof
 from runtime_evidence import PROFILES, sha256
 from suite_policy import Evidence, build_user, distro_results, plan
@@ -110,6 +111,15 @@ def write_report(path, data):
     temporary = path.with_suffix(path.suffix + ".tmp")
     temporary.write_text(data)
     temporary.replace(path)
+
+
+def capture_stock(command, reports, inputs, dependencies):
+    """Write a review bundle only after a successful unmodified distributor build."""
+    log = reports / "stock.log"
+    with log.open("xb") as output:
+        subprocess.run(command, stdout=output, stderr=subprocess.STDOUT, check=True)
+    control = dict(inputs=inputs, dependencies=dependencies, controlLogSha256=sha256(log))
+    write_report(reports / "stock-control.json", json.dumps(control, indent=2) + "\n")
 
 
 def pinned_apt_sources(source_list):
@@ -213,10 +223,14 @@ def main():
         parser.add_argument(f"--{flag}", type=Path, required=True)
     parser.add_argument("--compare-profile")
     parser.add_argument("--paired-scan", action="store_true")
+    parser.add_argument("--stock-tap-control", action="store_true",
+                        help="local only: collect unverified native TAP from an unmodified distributor build")
     args = parser.parse_args()
     platform = args.platform.resolve()
     recipe = args.recipe.resolve()
     reports = args.reports.resolve()
+    if args.stock_tap_control and (reports.exists() or args.compare_profile is not None or args.paired_scan):
+        parser.error("Stock TAP requires a new report directory and no comparison or scan flags")
     reports.mkdir(parents=True, exist_ok=True)
     policy = json.loads(args.policy.read_text())
     sys.path.insert(0, str(platform / "scripts"))
@@ -355,6 +369,18 @@ def main():
             write_report(inventory_path, "\n".join(installed) + "\n")
             build_inputs["builderImageId"] = builder_id
             build_inputs["toolchainInventorySha256"] = hashlib.sha256(inventory_path.read_bytes()).hexdigest()
+            records = [] if comparison or args.stock_tap_control else inherited_tap.matching(build_inputs)
+            if args.stock_tap_control or records:
+                if runtime or rules or assets or (recipe / f"ci/{target}/prepare-tests.sh").exists():
+                    raise ValueError("Inherited TAP cannot cover runtime proof, applicability, assets or preparation")
+                build_inputs["patchSetSha256"] = inherited_tap.patch_digest(recipe, policy, recipe_path)
+            if args.stock_tap_control:
+                stage(reports, "unverified distributor control only")
+                capture_stock(["docker", "run", "--name", job, "--platform", platform_arg,
+                               *isolated, *offline_resolver_config(temp), *mount(temp / "source", "/originals"),
+                               *mount(script_dir / "stock-tap.sh", "/build.sh"), *identity_mounts, builder_id, *entry],
+                              reports, build_inputs, dependencies)
+                return
             write_report(reports / "build-inputs.json", json.dumps(build_inputs, indent=2) + "\n")
             if comparison:
                 def execute(phase, destination):
@@ -384,6 +410,8 @@ def main():
 
                 case_matrix.run_pair(comparison, build_inputs, reports, execute, rules)
                 return
+            # Only the primary package build can opt in, from pinned Actions policy and measured inputs.
+            evidence.inherited = inherited_tap.select(build_inputs, dependencies, records)
             stage(reports, "start build container")
             if runtime:
                 for name, data in runtime_proof.source_documents(platform, recipe, policy, build_inputs).items():
