@@ -4870,7 +4870,7 @@
     "inventorySha256": "5c5c1de9764ce2824f4396a79fef6a5284ee0f97ec85e691052cd2f5289c647e",
     "preparedBy": "marktopper",
     "reason": "The unpatched baseline reproduces all 672 stock exceptions. Gofer, AutoProxy, PurePerl and Nano variants skip unsupported features. Other skips depend on optional SQL::Statement or DBIx::ContextualFetch modules, developer test settings, the Math::BigInt guard or the distributor's syslogd exclusion. Upstream marks rt66127 and proxy row counts as TODO. The recipe separately requires 16 core test files without skips, installed DBM operations and ABI, ExampleP and profiling checks. These checks do not cover every omitted feature. Restrict this request to the exact baseline inventory and inputs.",
-    "review": "",
+    "review": "https://github.com/getpatched/actions/pull/35",
     "reviewed": "",
     "reviewedBy": "",
     "schemaVersion": 1
