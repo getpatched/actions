@@ -219,6 +219,7 @@ def prepare_source_repository(container, repository, originals, source_assets, p
 
 
 def main():
+    package_review.take_token()
     parser = argparse.ArgumentParser(description=__doc__)
     for flag in ("platform", "recipe", "policy", "reports"):
         parser.add_argument(f"--{flag}", type=Path, required=True)

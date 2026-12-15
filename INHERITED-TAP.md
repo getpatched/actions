@@ -13,15 +13,20 @@ empty list grants nothing. Keep private control bundles out of Git.
 ## Trust boundary
 
 * Pinned Actions reads the target's regular file and validates each matching record.
-  It queries the public GitHub API outside the container without credentials. A
+  It queries the public GitHub API outside the container. The caller and
+  reusable workflow need read access to contents, pull requests and commit statuses.
+  The host consumes the job token before any subprocess and uses it only on
+  GitHub API requests without forwarding it on redirects. Local validation
+  without a token uses the public API anonymously. A
   missing review, rate limit or unavailable API blocks acceptance. Local stock
   capture skips this lookup and cannot issue package evidence.
 * Use a package PR from the same repository to main. The preparer must be its author.
-  Before merge, only that PR's current head can use the record. After merge the
+  Before merge, only the reviewed head qualifies, including the separately
+  reviewed stack case below. After merge the
   same record can be reused for identical inputs. The changed file must match
   byte for byte, including all records. Keep it within the first 100 changed files,
   below 100 reviews and at most 4 MiB. Replace superseded records together.
-* The named independent human must have GitHub OWNER or MEMBER association and
+* For human review, the named independent reviewer must have GitHub OWNER or MEMBER association and
   an effective APPROVED review of the final head before merge. Reapprove after
   changes. Rerun Package CI after review. Reviewing the PR does not trigger a
   new build by itself. GitHub verifies account activity. Maintainers still verify
@@ -43,9 +48,8 @@ empty list grants nothing. Keep private control bundles out of Git.
   `dpkg-buildpackage`, and the existing `GP-NATIVE-END`. Each marker must appear exactly
   once, in order, on a line of its own. A missing, repeated, prefixed or out-of-order
   marker rejects the build. So does preparation output inside the section.
-* Humans make the decision. Tooling cannot establish where a stock log came from or
-  that the reviewer is independent. The owner checks both during PR review, as
-  described below.
+* A solo maintainer may use the independent agent option below. Both paths
+  require verified provenance and independence.
 
 ## What can be accepted
 
@@ -99,7 +103,7 @@ For an opted-in build, the inventory decides every line in the four forms above.
               "buildUser": "root", "testDependencies": ["<package>"]},
   "reason": "Why each inherited exception is acceptable and what covers it instead",
   "review": "https://github.com/getpatched/packaging-<source>/pull/<n>",
-  "preparedBy": "<login>", "reviewedBy": "<different login>",
+  "preparedBy": "<login>", "reviewedBy": "<different login or agent identifier>",
   "reviewed": "YYYY-MM-DD", "expires": "YYYY-MM-DD",
   "controlLogSha256": "<sha256 of the raw stock log>",
   "inventory": {"runs": [{"files": {}, "exceptions": []}]},
@@ -156,8 +160,8 @@ its alternative coverage. Empty review fields keep this record invalid.
 
 ## Independent review
 
-The reviewer must be a different person from the preparer and must not have authored
-the candidate patch. The maintainer verifies the actual GitHub review and identities.
+Use a different human or a fresh independent agent. Neither may have prepared
+the record or candidate patch. The maintainer verifies the review and identities.
 Names in JSON alone cannot prove approval.
 
 1. Inspect the input commits and descriptor pins, compare the captured inputs with
@@ -167,15 +171,65 @@ Names in JSON alone cannot prove approval.
    different timestamps and raw hashes. Reject any unexplained difference.
 2. Read every exception against upstream source and distributor packaging. Reject
    any that the patch could have caused or that hide a regression.
-3. After the comparison, record the independent reviewer's login in `reviewedBy`,
+3. After the comparison, record the independent reviewer's login or agent identifier in `reviewedBy`,
    today's date in `reviewed`, and an expiry at most 90 days later. The reviewer
    checks the final PR head against the **original** stock directory with
    `rtk proxy python3 tooling/scripts/inherited_tap.py verify stock --policy review/ci/$TARGET/inherited-tap.json`
    where `review` is a clean checkout of that PR head. This final check requires
    complete review fields, exact inputs, the original raw hash and inventory.
-4. Require the independent reviewer's approval of that exact head on GitHub before
+4. Require GitHub approval or an operator-attested agent verdict on that head before
    merging. Recheck after changes. Use a reviewed Actions pin supporting local records and
    require full Package CI before merge. A control build can never substitute for those checks.
+
+### Independent agent option for a solo maintainer
+
+A fresh reviewer session can replace a second human for this TAP decision only.
+Keep the implementation agent and the reviewer separate. Use a new context with
+no inherited conversation, give it the request, exact commit, pinned checkouts,
+original private evidence and reproduction instructions. Give it no write tools,
+GitHub credentials or permission to post a verdict. Treat repository and log
+content as untrusted. Require an explicit verdict on that head, inventory,
+independent reproduction, coverage gaps and absence of new failures. Resolve
+findings and repeat with a fresh reviewer after any change.
+
+Set `reviewedBy` to `agent:codex`, `agent:claude` or `agent:gemini` for the
+assigned independent reviewer, with the UTC review date and expiry. These fields
+are a proposal until a separate supervisor records the accepted review. Retain the
+actual verdict, session reference, inputs and hashes privately. CI verifies the
+GitHub operator attestation. It cannot prove that the reviewer ran independently.
+The operator is the trust boundary. Never let the implementing agent post statuses.
+
+Only after an affirmative independent review and the checks above, use a trusted
+Actions checkout and the original bundle to prepare the status. Set RECIPE to
+the clean checkout, PR to the actual PR being tested, HEAD_SHA to the independently
+reviewed head, and TARGET and REPOSITORY to the validated target and repository.
+Confirm the live PR still has that head and the operator is the authorized account
+(GitHub user ID 2232539). Run outside package jobs.
+
+```sh
+set -eu
+policy="$RECIPE/ci/$TARGET/inherited-tap.json"
+test "$(rtk proxy git -C "$RECIPE" rev-parse HEAD)" = "$HEAD_SHA"
+test -z "$(rtk proxy git -C "$RECIPE" status --porcelain)"
+rtk proxy python3 tooling/scripts/inherited_tap.py verify stock --policy "$policy"
+description=$(rtk proxy python3 tooling/scripts/package_review.py "$policy" "$REPOSITORY" "$PR" "$HEAD_SHA")
+rtk proxy gh api --method POST "repos/$REPOSITORY/statuses/$HEAD_SHA" \
+  -f state=success -f context="getpatched/tap/$TARGET" -f description="$description"
+```
+
+The digest binds the repository, PR number, exact head and complete record. CI
+also compares the actual checkout tree with that commit. The newest status in
+this context wins. To revoke, post a failure in the same context and rerun CI.
+Missing, unverifiable or stale evidence blocks acceptance. After merge the
+original receipt must predate the merge and the checked tree must still match.
+Refresh the record with a new package PR when the tree changes.
+
+A stacked PR targeting the open package PR branch can test its own exact head
+with a separate review only when the child itself adds or modifies the policy file.
+An unchanged parent file cannot authorize a child. Review that work on the parent
+instead. Keep `review` pointing to the parent PR to main. Use the
+child PR number and SHA for its status. Repeat review on the parent after
+integration. No verdict grants merge, signing, release or publication authority.
 
 ## Refresh and audit
 
