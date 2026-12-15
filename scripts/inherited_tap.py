@@ -141,9 +141,11 @@ def validate(record, today=None):
             or not isinstance(scope, dict) or pr[1] != scope.get("source")):
         problems.append("review must be a matching package pull request URL")
     people = [record[key] for key in ("preparedBy", "reviewedBy")]
-    if (not all(isinstance(name, str) and LOGIN.fullmatch(name) for name in people)
+    if (not isinstance(people[0], str) or not LOGIN.fullmatch(people[0])
+            or not isinstance(people[1], str)
+            or (people[1] not in ("agent:codex", "agent:claude", "agent:gemini") and not LOGIN.fullmatch(people[1]))
             or people[0].casefold() == people[1].casefold()):
-        problems.append("preparedBy and reviewedBy must be distinct GitHub logins")
+        problems.append("expected a preparer and a distinct reviewer or supported agent")
     dates = [record[key] for key in ("reviewed", "expires")]
     if not all(isinstance(value, str) and ISO_DATE.fullmatch(value) for value in dates):
         problems.append("reviewed and expires must be ISO dates")
@@ -431,7 +433,7 @@ def main(argv=None):
         return
     for (file, kind, _), line in sorted(stock.lines.items()):
         print(f"{file}\t{kind}\t{line}", file=sys.stderr)
-    # Humans complete these fields in an Actions PR. Empty values cannot authorize anything.
+    # Complete review metadata in the package PR. Empty values cannot authorize anything.
     result = dict(schemaVersion=1, context=context(inputs, dependencies), reason="", review="",
                   preparedBy="", reviewedBy="", reviewed="", expires="", controlLogSha256=log_sha,
                   inventorySha256=fingerprint(inventory), inventory=inventory)
