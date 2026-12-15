@@ -13,7 +13,11 @@ empty list grants nothing. Keep private control bundles out of Git.
 ## Trust boundary
 
 * Pinned Actions reads the target's regular file and validates each matching record.
-  It queries the public GitHub API outside the container without credentials. A
+  It queries the public GitHub API outside the container. The caller and
+  reusable workflow need read access to contents, pull requests and commit statuses.
+  The host consumes the job token before any subprocess and uses it only on
+  GitHub API requests without forwarding it on redirects. Local validation
+  without a token uses the public API anonymously. A
   missing review, rate limit or unavailable API blocks acceptance. Local stock
   capture skips this lookup and cannot issue package evidence.
 * Use a package PR from the same repository to main. The preparer must be its author.

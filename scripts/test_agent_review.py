@@ -115,3 +115,20 @@ class AgentReview(unittest.TestCase):
         for url in (parent_url, child_url):
             with self.subTest(url=url), self.assertRaises(ValueError):
                 verify(url)
+
+    def test_scoped_api_token(self):
+        import os
+        with patch.dict(os.environ, GP_REVIEW_TOKEN="fixture-only"), patch.object(
+                review, "_token", None), patch.object(review, "urlopen") as opener:
+            review.take_token()
+            self.assertNotIn("GP_REVIEW_TOKEN", os.environ)
+            response = opener.return_value.__enter__.return_value
+            response.geturl.return_value = "https://api.github.com/repos/getpatched/packaging-sample/pulls/7"
+            response.read.return_value = b"{}"
+            review.read(self.repo + "/pulls/7")
+            request = opener.call_args.args[0]
+            self.assertFalse(request.headers)
+            self.assertEqual(request.unredirected_hdrs.get("Authorization"), "Bearer fixture-only")
+            response.geturl.return_value = "https://example.org"
+            with self.assertRaises(ValueError):
+                review.read(self.repo + "/pulls/7")

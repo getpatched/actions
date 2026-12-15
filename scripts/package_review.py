@@ -5,15 +5,26 @@ import os
 from pathlib import Path
 import re
 import subprocess
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 
 import inherited_tap
 
 
+_token = None
+
+
+def take_token():
+    """Remove the optional runner credential before launching any subprocess."""
+    global _token
+    _token = os.environ.pop("GP_REVIEW_TOKEN", None)
+
+
 def read(endpoint):
-    # Public repositories only. No credentials enter the package build.
     url = "https://api.github.com/repos/" + endpoint
-    with urlopen(url, timeout=20) as response:
+    request = Request(url)
+    if _token:
+        request.add_unredirected_header("Authorization", "Bearer " + _token)
+    with urlopen(request, timeout=20) as response:
         if response.geturl() != url:
             raise ValueError("Unexpected GitHub redirect")
         return json.load(response)

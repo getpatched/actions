@@ -23,6 +23,8 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
+  statuses: read
 
 jobs:
   recipe:
@@ -106,6 +108,7 @@ jobs:
       - name: Build, test and install
         if: ${{ !inputs.drift }}
         env:
+          GP_REVIEW_TOKEN: ${{ github.token }}
           PAIRED_SCAN: ${{ inputs.paired_scan }}
         run: |
           flags=()
