@@ -17,6 +17,7 @@ import uuid
 import case_matrix
 import applicability
 import inherited_tap
+import package_review
 import runtime_proof
 from runtime_evidence import PROFILES, sha256
 from suite_policy import Evidence, build_user, distro_results, plan
@@ -369,7 +370,7 @@ def main():
             write_report(inventory_path, "\n".join(installed) + "\n")
             build_inputs["builderImageId"] = builder_id
             build_inputs["toolchainInventorySha256"] = hashlib.sha256(inventory_path.read_bytes()).hexdigest()
-            records = [] if comparison or args.stock_tap_control else inherited_tap.matching(build_inputs)
+            records = [] if comparison or args.stock_tap_control else package_review.records(recipe, build_inputs)
             if args.stock_tap_control or records:
                 if runtime or rules or assets or (recipe / f"ci/{target}/prepare-tests.sh").exists():
                     raise ValueError("Inherited TAP cannot cover runtime proof, applicability, assets or preparation")
@@ -410,7 +411,7 @@ def main():
 
                 case_matrix.run_pair(comparison, build_inputs, reports, execute, rules)
                 return
-            # Only the primary package build can opt in, from pinned Actions policy and measured inputs.
+            # Only the primary package build can opt in, from independently reviewed package records and measured inputs.
             evidence.inherited = inherited_tap.select(build_inputs, dependencies, records)
             stage(reports, "start build container")
             if runtime:

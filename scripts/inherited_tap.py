@@ -1,7 +1,7 @@
 """Reviewed inherited upstream exceptions in native verbose Perl Test::Harness output.
 
 Package CI rejects TAP skips and TODO failures by default. A record in inherited-tap.json,
-pinned with this tooling and never read from a recipe, can accept exactly the exceptions a
+verified against independent review of the package PR, can accept exactly the exceptions a
 reviewed stock control build produced from the same distributor source, toolchain and test
 dependencies. See INHERITED-TAP.md for the review procedure.
 """
@@ -18,13 +18,12 @@ from suite_policy import Evidence, LEGACY_SKIP, TAP_BARE_FILE, TAP_DOTS, TAP_END
 
 BEGIN = "GP-NATIVE-BEGIN"
 END = "GP-NATIVE-END"
-POLICY = Path(__file__).with_name("inherited-tap.json")
 MAX_REVIEW_DAYS = 90
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
 HEX = re.compile(r"[0-9a-f]{64}")
 ISO_DATE = re.compile(r"\d{4}-\d\d-\d\d")
 LOGIN = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}")
-REVIEW = re.compile(r"https://github\.com/getpatched/actions/pull/[1-9][0-9]*")
+REVIEW = re.compile(r"https://github\.com/getpatched/packaging-([a-z0-9][a-z0-9.-]*)/pull/[1-9][0-9]*")
 # Reasons exclude "#", backslashes and nested directives so every line has one reading.
 REASON = r"(?!.*\b(?i:skip|todo)\b)[^#\\\s][^#\\]*"
 EXCEPTIONS = {
@@ -138,8 +137,9 @@ def validate(record, today=None):
                  if not isinstance(record[key], str) or not HEX.fullmatch(record[key])]
     if not isinstance(record["reason"], str) or not record["reason"].strip():
         problems.append("reason")
-    if not isinstance(record["review"], str) or not REVIEW.fullmatch(record["review"]):
-        problems.append("review must be a getpatched/actions pull request URL")
+    if (not isinstance(record["review"], str) or not (pr := REVIEW.fullmatch(record["review"]))
+            or not isinstance(scope, dict) or pr[1] != scope.get("source")):
+        problems.append("review must be a matching package pull request URL")
     people = [record[key] for key in ("preparedBy", "reviewedBy")]
     if (not all(isinstance(name, str) and LOGIN.fullmatch(name) for name in people)
             or people[0].casefold() == people[1].casefold()):
@@ -159,12 +159,12 @@ def validate(record, today=None):
     return record
 
 
-def load(path=POLICY):
+def load(path):
     return json.loads(Path(path).read_text())
 
 
 def matching(build_inputs, records=None):
-    records = load() if records is None else records
+    records = [] if records is None else records
     if not isinstance(records, list) or any(
             not isinstance(item, dict) or not isinstance(item.get("context"), dict) for item in records):
         raise ValueError("Malformed inherited TAP policy")
@@ -408,7 +408,7 @@ def main(argv=None):
         sub = commands.add_parser(command)
         sub.add_argument("reports", type=Path, help="directory from build_ci.py --stock-tap-control")
         if command == "verify":
-            sub.add_argument("--policy", type=Path, default=POLICY)
+            sub.add_argument("--policy", type=Path, required=True)
     args = parser.parse_args(argv)
     control = load(args.reports / "stock-control.json")
     inputs, dependencies = control["inputs"], control["dependencies"]
