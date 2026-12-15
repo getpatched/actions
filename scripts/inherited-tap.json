@@ -1,1 +1,4878 @@
-[]
+[
+  {
+    "context": {
+      "architecture": "amd64",
+      "archiveSnapshot": "20261025T000000Z",
+      "baseImage": "ubuntu:20.04@sha256:c664f8f86ed5a386b0a340d981b8f81714e21a8b9c73f658c4bea56aa179d54a",
+      "baselineVersion": "1.643-1ubuntu0.1",
+      "buildUser": "root",
+      "candidateVersion": "1.643-1ubuntu0.1+getpatched1",
+      "patchSetSha256": "6a546f930b33d859826e10cc690e36997a7935abf94818fd7e748044d61530ee",
+      "platformCommit": "8d245da957542cd36efd6670bbe09425a86072b3",
+      "source": "libdbi-perl",
+      "sourceDescriptorSha256": "ff0254d339d94ea9b1d11206047acb12f34279268fa5ca5dd4e84e9c82a49682",
+      "targetId": "ubuntu-focal-amd64",
+      "testDependencies": [],
+      "toolchainInventorySha256": "a496a871d407da7b730f06cf3387d18f80c3897d1c220f633624bab19fb6adef"
+    },
+    "controlLogSha256": "f9f4230e40b7700ca9dd65202584bf098d7b985e5d44ced4fcdab40380ff15a3",
+    "expires": "",
+    "inventory": {
+      "runs": [
+        {
+          "exceptions": [
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/01basics.t",
+              "lineSha256": "1127c5413c5cec5e95915e1dcaf4264f32eda82610822ec8907c1f8e3215ff45"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/01basics.t",
+              "lineSha256": "169457b0b628c5230fb1270921c0295d05666dd118886b6614d5e2e3545ec409"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/01basics.t",
+              "lineSha256": "16a1a57004f88fe5ac20452134f22ab89873bb9c658f008de46f955dbcc3e645"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/01basics.t",
+              "lineSha256": "ec5eaa388fd40c29b941ee8c5c3325662eea3343d1ef18b19a56c2e2a0998158"
+            },
+            {
+              "class": "todo",
+              "count": 1,
+              "file": "t/10examp.t",
+              "lineSha256": "026acdcaf550c23fc173574dead92fd820eee9beeb8c8087ad8bcf17c633c16b"
+            },
+            {
+              "class": "todo",
+              "count": 1,
+              "file": "t/10examp.t",
+              "lineSha256": "2a073149ba820ea654972e49d94a0c0cae017156678dc0caf557c3ccaf234049"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/41prof_dump.t",
+              "lineSha256": "01290c405268d43f16f0cb776cbf0c4b507ac53bedf4cb467a0173824e464abf"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/48dbi_dbd_sqlengine.t",
+              "lineSha256": "1deedefa1b4a88fd3c4fc32b98a0343698f3de1d52fe2f517cd4f9f870f19f9b"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/48dbi_dbd_sqlengine.t",
+              "lineSha256": "1f7541f8d50a7be8df0c899fb95d61a58cc5b9d626fe10244115d3e39771fd63"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/48dbi_dbd_sqlengine.t",
+              "lineSha256": "ba4197cd2e657ed360dae38e81fa8c76914fde1a71db908fe4be4c397b8dc3b9"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/48dbi_dbd_sqlengine.t",
+              "lineSha256": "d4bae8816df4f5803209665e1007ec5154859d4ba9a2f9d5313ad3ed5108f6e4"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/48dbi_dbd_sqlengine.t",
+              "lineSha256": "ebf22f342a5281a23e0581c14f5ca71d3ca4443f963a380cb07968eff48f4669"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/51dbm_file.t",
+              "lineSha256": "ae3554ea0fb49b0a13b397f94419f8a9dadee7b8f3aca2d3b508bdec893de610"
+            },
+            {
+              "class": "file-skip",
+              "count": 1,
+              "file": "t/52dbm_complex.t",
+              "lineSha256": "84bdc02c925716b3e7d6454cb6db77c992a031e01d9e5a722e0c723dbbe11d58"
+            },
+            {
+              "class": "skipped",
+              "count": 1,
+              "file": "t/80proxy.t",
+              "lineSha256": "856aaf61619cad2c68ca62c5f4378b8c1eb03bf2ff03a9e673b2b696d1433f2a"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/85gofer.t",
+              "lineSha256": "04a81ef8bac1e0833ddb0ccdd58a835358610438ccffba7f7a13155e3513c8e1"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/85gofer.t",
+              "lineSha256": "089e2b987a1b16adc3210630e196f5a71aa686a86818d0236d0db5b2671572a2"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/85gofer.t",
+              "lineSha256": "164e0722137fef0b043081f5fb77021053b39c2e07b441f076c0c88882094ef0"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/85gofer.t",
+              "lineSha256": "1d8b66aa9ad83331b3984222639749cc3470320d24f0b38b074e91369e6136f3"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/85gofer.t",
+              "lineSha256": "2776eb834bdd6333d62ff9e2fe5b8faf12981feffdf35c68f0bed47d348a7447"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/85gofer.t",
+              "lineSha256": "2c3f0c1b434bf2a83a3b6ed218e58bb1809aaba7eec1536e7da9f6bbecdf64f2"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/85gofer.t",
+              "lineSha256": "2c828802c2501434af11940d21f46f662ed52325aa998587eac1046ae5ba4e44"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/85gofer.t",
+              "lineSha256": "4e33defafd6267951612cb6c85296985dd65329f80699f612af81e4bee515111"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/85gofer.t",
+              "lineSha256": "4f76df22d309973bdd033eb47b131abf2a79572af0930a80f8147b0239487294"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/85gofer.t",
+              "lineSha256": "544ce75ac6849f8454719cf57afc3e3957aec6892fdf5ec4534efb8508e98c31"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/85gofer.t",
+              "lineSha256": "5537febfed77e4989433b7a46480f85998567bd337c078681cb2ed86ce624560"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/85gofer.t",
+              "lineSha256": "8be8e19e23bf17f210793448fcce28dea29a7493f2075c285759f8678bf6c4a9"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/85gofer.t",
+              "lineSha256": "9ca2f953930a77d96606fa24fea2cdb64624a165aef386ba7c64c00f3be00b3a"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/85gofer.t",
+              "lineSha256": "a16e806e4da0dfad3fe4a6a02e93e23ca838c75a18bf47a3a407cd7dfe96da5e"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/85gofer.t",
+              "lineSha256": "b0d7bdde1011d279fd52aa25c135a5c97bf4cf2e9952ac34c900123b77251ac5"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/85gofer.t",
+              "lineSha256": "b7539a7f035332e060a35b48ae0c7f01e4398295c22b6315c1739be5a429dec7"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/85gofer.t",
+              "lineSha256": "de5896e17c45836dc3187834e2960eca459d5f73420aeec1815fa8133ad16cee"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/85gofer.t",
+              "lineSha256": "f38d4ffd84eca7bcb3656a2ff40dded59e3ecf2da0b5e45e46ba139cec794c94"
+            },
+            {
+              "class": "file-skip",
+              "count": 1,
+              "file": "t/pod-coverage.t",
+              "lineSha256": "38539f8810d064b2bf32ef7ca7d3e7e3c670600c80fd326d3e98f98816814767"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_01basics.t",
+              "lineSha256": "1127c5413c5cec5e95915e1dcaf4264f32eda82610822ec8907c1f8e3215ff45"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_01basics.t",
+              "lineSha256": "169457b0b628c5230fb1270921c0295d05666dd118886b6614d5e2e3545ec409"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_01basics.t",
+              "lineSha256": "16a1a57004f88fe5ac20452134f22ab89873bb9c658f008de46f955dbcc3e645"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_01basics.t",
+              "lineSha256": "ec5eaa388fd40c29b941ee8c5c3325662eea3343d1ef18b19a56c2e2a0998158"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_03handle.t",
+              "lineSha256": "00b524c945f1bd8492eb1a404fe27967615746371caa7e745f7a57b400e94fe3"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_03handle.t",
+              "lineSha256": "017f1369e8404dd2b4daebe6017bfeb95b467b3b4eb3152bb8ad737bd108520c"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_03handle.t",
+              "lineSha256": "01faa5e9e75fcd18ea545c5ba9e17ce2aca343a1a5cd552f21c0a43589be2918"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_03handle.t",
+              "lineSha256": "098ca7709daa39fe02f660b53259d99c5674361e669e8dc3de306e3b5e4e0e30"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_03handle.t",
+              "lineSha256": "1cd87f42a6d4171342ac1822780647b35042d14fe8927e62445cc52a06d89f34"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_03handle.t",
+              "lineSha256": "2007de4d8f39b9830e1819f2251c5f52ad3f55563ba894d2dcf8bcef21080f0f"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_03handle.t",
+              "lineSha256": "220cf09dd659243e8bec068b417b724bb0472c9d7f99a5de8771b726111f5103"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_03handle.t",
+              "lineSha256": "2789a350e221e61df1c9e1bdec85b50420a30a7186f9c886e77eaf5f7aa9b3b9"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_03handle.t",
+              "lineSha256": "2ce1dcfd76459380a1430a04b324d913001e19674277320e7f842dd897da3f3c"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_03handle.t",
+              "lineSha256": "32ab951c2a0134949265476f368c7bc72e78de75ed815507115e8b34d7a5308e"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_03handle.t",
+              "lineSha256": "355fc3203ad4149f82be078a486e8bfbe7a5ac3370d40b3e3389c40756358515"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_03handle.t",
+              "lineSha256": "3788ad124c900f45e7ce38e11f85b4231e33ef1dbeb24f4c6b9f1645c71d035f"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_03handle.t",
+              "lineSha256": "3881372cbc971e6909fcbd21abbf11363078e0df9cd84d9e8ce89ab2f9b9d523"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_03handle.t",
+              "lineSha256": "3a40b2e469f78e3e282c8671532e47da828ed5cc66adb9ed192aaa76b1c6b8d4"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_03handle.t",
+              "lineSha256": "448174bf8895fae7fa7318af13aca4954628d883b80693a38c01641f14c2c3b0"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_03handle.t",
+              "lineSha256": "45e3f7dc7bb1d69f274701975bfb81ef0e45476064fb28e521407201d0f44555"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_03handle.t",
+              "lineSha256": "48b3dbe53f79c5f06f53756bed4bf4372101d14f450b73d592b7efedc0ad8503"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_03handle.t",
+              "lineSha256": "4d05a5c1df425221e60241685b4701b9c05bff4441dbef7687e6606e33863336"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_03handle.t",
+              "lineSha256": "4d6c04632f83fbf052c247acca719a04fcc2ebd6a07a6e1cf4a3a3d0e77265f0"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_03handle.t",
+              "lineSha256": "4e8ac9bbe9a90ab4180c6a6c6f8f98e15901434f73b87df5ebfa450ebbd84deb"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_03handle.t",
+              "lineSha256": "4fb6312d4e6fad8efc0ddd65ca82a57ad7731f314de6a8a87e48ba0f4cb6fec6"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_03handle.t",
+              "lineSha256": "52e54b53c6f12601b6f9affbbf62e4ebfd997488590cb12edd67feb1b497eaa9"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_03handle.t",
+              "lineSha256": "5c256248028cfcd7943a75ed48d8fee9fd14f287dbf031bad37b0fa9ff33203d"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_03handle.t",
+              "lineSha256": "66efe3f5b21ab22f05e6f84c0d81c474e35e92172aa773e9e18b8bcf69e23cbb"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_03handle.t",
+              "lineSha256": "6e6a6c35a6d6357d7f125a56bbe68ae08855cb6204dfbb0849f7c9111bf79063"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_03handle.t",
+              "lineSha256": "7f337af8c82466e8cf116e92b0c3b44548ebbf61dc79c8ee39537cee3bf04142"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_03handle.t",
+              "lineSha256": "8f5e15bff4709f89b2b07f281b16b8f3edd347d0491287816eb32edfab81438a"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_03handle.t",
+              "lineSha256": "91e62ca32674d040bcf6f9a052e9549be75f1debffc1cfead58d0fd5306199e1"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_03handle.t",
+              "lineSha256": "993f28e26ff0d68c3c41c83bd41db602463167919a0b9612fb862d2718114556"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_03handle.t",
+              "lineSha256": "9affe8ce3fc2b289e9cfecea41f641a3fa5b39194ccd55e4c2ffdae9b01707c5"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_03handle.t",
+              "lineSha256": "9e08ebea9752e39d90fad199f8a7dd7e67f19e80e783d38f12b61ca4a9ff6d7c"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_03handle.t",
+              "lineSha256": "a51979121cb35d461138b1af45402c1007069144b88f12b2cb8e369f71d1f8a1"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_03handle.t",
+              "lineSha256": "b2d890fb9a9a3c043b3956621c4330101d59b42210292d9dfd7366f486dc53f5"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_03handle.t",
+              "lineSha256": "bac6f6d09418ff106c21cfd9f3406e3ab3883803d0b38e03cdfe452436a61e26"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_03handle.t",
+              "lineSha256": "c5a408e580fcbb1d6018ab3cbaeeb11b784e38ff0a81994bf2750cb8b264fe49"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_03handle.t",
+              "lineSha256": "cc3bdc627d7c221931773604e0d15893c7be0561c5d207ed05d0faec9d6355c3"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_03handle.t",
+              "lineSha256": "d72491d859fd27fe4711957e7e437a2c0856445c24f9751d384ade9fedd60ba3"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_03handle.t",
+              "lineSha256": "dba8495b097e6f964fc89b677830539fbdb098a2c20f888fe123bcc9f8194550"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_03handle.t",
+              "lineSha256": "e62bf8119fa0efb7bc24bec515b0cba55e1aa5c5ef20e8c9bc8030965236ee28"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_03handle.t",
+              "lineSha256": "ead0523096692d1bd30c85f8448106e3857f38f83150d08f97b9f4d88b3b8907"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_03handle.t",
+              "lineSha256": "ed1bed2d1b52bf3089512c5e41315c00be03c3fa8f4864708db7860b2fabc9df"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_03handle.t",
+              "lineSha256": "ef822f37c9604ba5755f0f3ff3f5735173ee593fcefdb31c93bfca08ecd17805"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_03handle.t",
+              "lineSha256": "f7e1d37ab4cb5937d62efab74262ddaee5f95188ae43cd683ca5d3dca57248e3"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_03handle.t",
+              "lineSha256": "f7ead16d823d2edb4991eb07dfe1857254fc56e0151787624d186c8cb004bba5"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_06attrs.t",
+              "lineSha256": "083ddbd97ceeec439805912efa52ccb716e3f7d97cfd89dcc8851a8908e0ae2c"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_06attrs.t",
+              "lineSha256": "42f2de0180a29a6916b046510095f36921f09c3ea5d58de5e8c7c5e6fb018f77"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_08keeperr.t",
+              "lineSha256": "3833f85b8674c851d518f3926ecbf5891959224e8d35e183833f64dcbc54d02d"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_08keeperr.t",
+              "lineSha256": "f882fc09bc50367a64c7ea78cf17806d2640d4cb6155208282e1085867506f42"
+            },
+            {
+              "class": "todo",
+              "count": 1,
+              "file": "t/zvg_10examp.t",
+              "lineSha256": "026acdcaf550c23fc173574dead92fd820eee9beeb8c8087ad8bcf17c633c16b"
+            },
+            {
+              "class": "todo",
+              "count": 1,
+              "file": "t/zvg_10examp.t",
+              "lineSha256": "2a073149ba820ea654972e49d94a0c0cae017156678dc0caf557c3ccaf234049"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_12quote.t",
+              "lineSha256": "11d51748be160f609745704440e3b47a63d88ae32d2e005af82e142f40511142"
+            },
+            {
+              "class": "file-skip",
+              "count": 1,
+              "file": "t/zvg_13taint.t",
+              "lineSha256": "179077fca83bc91b11e9364d0567d637665fe76edde81425e49a439fee92ff28"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_41prof_dump.t",
+              "lineSha256": "01290c405268d43f16f0cb776cbf0c4b507ac53bedf4cb467a0173824e464abf"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_48dbi_dbd_sqlengine.t",
+              "lineSha256": "1deedefa1b4a88fd3c4fc32b98a0343698f3de1d52fe2f517cd4f9f870f19f9b"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_48dbi_dbd_sqlengine.t",
+              "lineSha256": "1f7541f8d50a7be8df0c899fb95d61a58cc5b9d626fe10244115d3e39771fd63"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_48dbi_dbd_sqlengine.t",
+              "lineSha256": "ba4197cd2e657ed360dae38e81fa8c76914fde1a71db908fe4be4c397b8dc3b9"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_48dbi_dbd_sqlengine.t",
+              "lineSha256": "d4bae8816df4f5803209665e1007ec5154859d4ba9a2f9d5313ad3ed5108f6e4"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_48dbi_dbd_sqlengine.t",
+              "lineSha256": "ebf22f342a5281a23e0581c14f5ca71d3ca4443f963a380cb07968eff48f4669"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_49dbd_file.t",
+              "lineSha256": "3aa78c47a58e935d6b1988694ccc999dfee9290412a0c9c3c055ac42b1f51ba2"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_49dbd_file.t",
+              "lineSha256": "438f18e647ad5684f952a2c3b6909f5c0c86d8b88e699c52c88e1eb7e77609dc"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_49dbd_file.t",
+              "lineSha256": "47b7e1f39ecd28453cebb5d14f9cf3d9aeb6c5cab3896496485912320b2f52dd"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_49dbd_file.t",
+              "lineSha256": "6ff65593d4d56b681867ca2491e4c097dd04c899b83d4af0e7220949428e807e"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_49dbd_file.t",
+              "lineSha256": "7f0cbf01695c7d8d0419181dc0a9bc61c0ffa94ad11c632bc9d2e45664281fdd"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_49dbd_file.t",
+              "lineSha256": "8a1c3fd82d753ce7b8e239d3a9927f4181261745d4435823089829c799097b25"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_49dbd_file.t",
+              "lineSha256": "91bc759734c87cea05ae3e97601bb2a78020131bb4d84216e553e0f56ce0b707"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_49dbd_file.t",
+              "lineSha256": "9637c069bfe923b998f5351a0f222962c58d612ff198d65e38f09d4ad4d2f3f2"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_49dbd_file.t",
+              "lineSha256": "a12842360836e961977f6ee2fb31f9380677cf1e5cf6b206fa740f1db2c7b552"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_49dbd_file.t",
+              "lineSha256": "d14ead60ff5c32a267fb878924617ed8cd3c631269f99dfd8b5795464e4bd66a"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_49dbd_file.t",
+              "lineSha256": "e47b1dc4ab678f41487724e63e37e0d403c01ec2f6350856ced3a1f047fba0bf"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_50dbm_simple.t",
+              "lineSha256": "25c15b9181ca34e9dcaf5380d53ae7288242b3c52f23c8b8b6bcd9fc2fc19bca"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_50dbm_simple.t",
+              "lineSha256": "f91f2b2248184513531b5f58abd9d6f621879d6fa12a32122537122f47c11d8f"
+            },
+            {
+              "class": "todo",
+              "count": 1,
+              "file": "t/zvg_50dbm_simple.t",
+              "lineSha256": "07cbcfe9a7e41899f3ff7d0e01e358ddd66d8985bfc1a35f5923251b07c9d233"
+            },
+            {
+              "class": "todo",
+              "count": 1,
+              "file": "t/zvg_50dbm_simple.t",
+              "lineSha256": "6896b92280696de4764d114ff6e7d9996fdffef0ad0ab70c26f58be56ee70cf7"
+            },
+            {
+              "class": "todo",
+              "count": 1,
+              "file": "t/zvg_50dbm_simple.t",
+              "lineSha256": "8ddc065d6e8c03c788efda13b5d515866e2a678ccf5ea1bf98ff6d2d0dd6ceb8"
+            },
+            {
+              "class": "todo",
+              "count": 1,
+              "file": "t/zvg_50dbm_simple.t",
+              "lineSha256": "fc83953512f3527485e7bf26fed00af734e3898d4e42d99966ccd69469fc144e"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_51dbm_file.t",
+              "lineSha256": "dbf56afd078b61cc2f2370ad68b82fb9bb91f90a72f9cc8cb2dee113a83d1086"
+            },
+            {
+              "class": "file-skip",
+              "count": 1,
+              "file": "t/zvg_52dbm_complex.t",
+              "lineSha256": "137c86fbf6b8ca882ce647d2f277298412dc2287531dd680de532c68c20d8164"
+            },
+            {
+              "class": "file-skip",
+              "count": 1,
+              "file": "t/zvg_53sqlengine_adv.t",
+              "lineSha256": "31a250484a8645842b9221a7cf739941a6534306282db447b36dbf7203b0a11c"
+            },
+            {
+              "class": "file-skip",
+              "count": 1,
+              "file": "t/zvg_54_dbd_mem.t",
+              "lineSha256": "98b90cc6ce5facb08b335e3bd288c71afae03d0a196db33504faf226d7f17f5c"
+            },
+            {
+              "class": "file-skip",
+              "count": 1,
+              "file": "t/zvg_65transact.t",
+              "lineSha256": "4b18e7adfda3c748da88a2165705ddab48e98fcff08c323b0f78ad2f6b2f6408"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_72childhandles.t",
+              "lineSha256": "3787dd15b1b3e6593eb6e86787c0846a3ddff744ef67a837d574611397e7f929"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_72childhandles.t",
+              "lineSha256": "e0a5130ac459511565e253367338b2cd765806b5419b0e252a290c2bcbf46b1a"
+            },
+            {
+              "class": "skipped",
+              "count": 1,
+              "file": "t/zvg_80proxy.t",
+              "lineSha256": "856aaf61619cad2c68ca62c5f4378b8c1eb03bf2ff03a9e673b2b696d1433f2a"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_85gofer.t",
+              "lineSha256": "04a81ef8bac1e0833ddb0ccdd58a835358610438ccffba7f7a13155e3513c8e1"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_85gofer.t",
+              "lineSha256": "089e2b987a1b16adc3210630e196f5a71aa686a86818d0236d0db5b2671572a2"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_85gofer.t",
+              "lineSha256": "0ab8731194b43b76c116f3ba39d1b6423646dc581273d71a35a695e7d79af2ae"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_85gofer.t",
+              "lineSha256": "0c082ec5b19bd959aa905413b57adc5aa3b2fbe5f2b2dd2cfc1c2db71da713f0"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_85gofer.t",
+              "lineSha256": "164e0722137fef0b043081f5fb77021053b39c2e07b441f076c0c88882094ef0"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_85gofer.t",
+              "lineSha256": "1842cc9a0c4150a0718ac4ccd518c9c0c63168136cd804f7b554e1ac1905157b"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_85gofer.t",
+              "lineSha256": "1a7d65762e320aa5c3f9277b68e5d78159048554f5001d9f69b804d6fc15a779"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_85gofer.t",
+              "lineSha256": "1d8b66aa9ad83331b3984222639749cc3470320d24f0b38b074e91369e6136f3"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_85gofer.t",
+              "lineSha256": "242042e7463d90a8091b83bcf233d9b100a012b89ecd6daaedc75bc69a55d235"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_85gofer.t",
+              "lineSha256": "267c72d34960b2b4191a359bbd4d8c298dc62846c22ab8bf3aaac2990f028e53"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_85gofer.t",
+              "lineSha256": "2776eb834bdd6333d62ff9e2fe5b8faf12981feffdf35c68f0bed47d348a7447"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_85gofer.t",
+              "lineSha256": "2c3f0c1b434bf2a83a3b6ed218e58bb1809aaba7eec1536e7da9f6bbecdf64f2"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_85gofer.t",
+              "lineSha256": "2c828802c2501434af11940d21f46f662ed52325aa998587eac1046ae5ba4e44"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_85gofer.t",
+              "lineSha256": "34c80a5dd55cc922e9e3c4c25ad207a114507c7a399678377f30448d202868cf"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_85gofer.t",
+              "lineSha256": "368793ba9ce9f6e0f3005b201759820f09aedbffd11210efced1460f30e9b2e9"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_85gofer.t",
+              "lineSha256": "3ba2ac141e366eb548299698316bf7fa630c79b991d1aa2eb8e5e59ea33b48f2"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_85gofer.t",
+              "lineSha256": "3cb9eeaa2d40604932d3634382867c245f81c3f46d72f15e025280b1795322f3"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_85gofer.t",
+              "lineSha256": "48e536a8a6b246bcdf213d9645934376b7cad426238c2262a0737bb63f00780e"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_85gofer.t",
+              "lineSha256": "4e33defafd6267951612cb6c85296985dd65329f80699f612af81e4bee515111"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_85gofer.t",
+              "lineSha256": "4edcfd2489f0b4d67670049125429e62569b82c942c10931161f7ea962f4f667"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_85gofer.t",
+              "lineSha256": "4f76df22d309973bdd033eb47b131abf2a79572af0930a80f8147b0239487294"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_85gofer.t",
+              "lineSha256": "544ce75ac6849f8454719cf57afc3e3957aec6892fdf5ec4534efb8508e98c31"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_85gofer.t",
+              "lineSha256": "5537febfed77e4989433b7a46480f85998567bd337c078681cb2ed86ce624560"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_85gofer.t",
+              "lineSha256": "598339020afeb6fed596275491acdcbc1ff4c68b00d8ceea5947e62c4a2e9979"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_85gofer.t",
+              "lineSha256": "60211c347010c9080ca0037612e2d35bdb72ef3121fb909ab9859f16a3b81ab0"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_85gofer.t",
+              "lineSha256": "6c28101e58c2da27ecd9180d3d5b8e282187a2755fd1211d7a8e88a19444cbee"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_85gofer.t",
+              "lineSha256": "7dcae71a53a5422937cb7b08bde5d3c0511494b8a22b60d13c12cdd751554279"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_85gofer.t",
+              "lineSha256": "8148b695d7c198075ea88cc1f8d0ee69764014cd2453aaf55cebdf27fc1da3bb"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_85gofer.t",
+              "lineSha256": "8bb96a7ca565f422edd92bac04ee0342b1106fe8e313aae2b610475cff53cd55"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_85gofer.t",
+              "lineSha256": "8be8e19e23bf17f210793448fcce28dea29a7493f2075c285759f8678bf6c4a9"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_85gofer.t",
+              "lineSha256": "9014a45d0bd39612d125abeef8988abb731cadadd8b03391a40f9cc453a0352b"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_85gofer.t",
+              "lineSha256": "90203ea8f8a491c389ea5738152a52c3abcfbd9535f2d5bfe254b5af248d9160"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_85gofer.t",
+              "lineSha256": "9ca2f953930a77d96606fa24fea2cdb64624a165aef386ba7c64c00f3be00b3a"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_85gofer.t",
+              "lineSha256": "a16e806e4da0dfad3fe4a6a02e93e23ca838c75a18bf47a3a407cd7dfe96da5e"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_85gofer.t",
+              "lineSha256": "aa950537dfcb2236a487bb868c4509d639d1f2519fa93b89ee65d5c38da8ab68"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_85gofer.t",
+              "lineSha256": "aeb1ebcb34993a2e862a19bccea33c2bdcf4783c536aefb1ca436c6ab5cd245d"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_85gofer.t",
+              "lineSha256": "b0d7bdde1011d279fd52aa25c135a5c97bf4cf2e9952ac34c900123b77251ac5"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_85gofer.t",
+              "lineSha256": "b23d5c950321143e98ade4dd662b22b1ab145fd03100479ac6a91950d215a48d"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_85gofer.t",
+              "lineSha256": "b7539a7f035332e060a35b48ae0c7f01e4398295c22b6315c1739be5a429dec7"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_85gofer.t",
+              "lineSha256": "b8123e599bf6f0db7ce8b95cfea857354d4f147d09de5d32b364add0f5242597"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_85gofer.t",
+              "lineSha256": "de5896e17c45836dc3187834e2960eca459d5f73420aeec1815fa8133ad16cee"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_85gofer.t",
+              "lineSha256": "ef00f3d1b8d3271dfc33b6b93bb5f9bfb42cc45a76ed3d9f292459c60cac4a18"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_85gofer.t",
+              "lineSha256": "f32ad175aac4188b88477dee5e5374105cfe8b96e002c10ff48c222e939694e0"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_85gofer.t",
+              "lineSha256": "f38d4ffd84eca7bcb3656a2ff40dded59e3ecf2da0b5e45e46ba139cec794c94"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvg_85gofer.t",
+              "lineSha256": "fd0c71dafedfeef8ad11b472da681039d68ed213d0d238e356a62f6167d8e846"
+            },
+            {
+              "class": "file-skip",
+              "count": 1,
+              "file": "t/zvg_86gofer_fail.t",
+              "lineSha256": "7cf14e8f05f3d453c591445b69a9a209a7a764120b26a90b362da47f7eb95123"
+            },
+            {
+              "class": "file-skip",
+              "count": 1,
+              "file": "t/zvg_87gofer_cache.t",
+              "lineSha256": "8982d4c98a8f8bfed4d47a2bb25bd293fc21c5d9472b9d69dc2a1cd34ec3550d"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvn_48dbi_dbd_sqlengine.t",
+              "lineSha256": "1deedefa1b4a88fd3c4fc32b98a0343698f3de1d52fe2f517cd4f9f870f19f9b"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvn_48dbi_dbd_sqlengine.t",
+              "lineSha256": "1f7541f8d50a7be8df0c899fb95d61a58cc5b9d626fe10244115d3e39771fd63"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvn_48dbi_dbd_sqlengine.t",
+              "lineSha256": "ba4197cd2e657ed360dae38e81fa8c76914fde1a71db908fe4be4c397b8dc3b9"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvn_48dbi_dbd_sqlengine.t",
+              "lineSha256": "d4bae8816df4f5803209665e1007ec5154859d4ba9a2f9d5313ad3ed5108f6e4"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvn_48dbi_dbd_sqlengine.t",
+              "lineSha256": "ebf22f342a5281a23e0581c14f5ca71d3ca4443f963a380cb07968eff48f4669"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvn_51dbm_file.t",
+              "lineSha256": "ae3554ea0fb49b0a13b397f94419f8a9dadee7b8f3aca2d3b508bdec893de610"
+            },
+            {
+              "class": "file-skip",
+              "count": 1,
+              "file": "t/zvn_52dbm_complex.t",
+              "lineSha256": "85e08d000b89af47b68afc7695a12040b9da57f64f656ef907b5a634615b04a6"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvn_85gofer.t",
+              "lineSha256": "04a81ef8bac1e0833ddb0ccdd58a835358610438ccffba7f7a13155e3513c8e1"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvn_85gofer.t",
+              "lineSha256": "089e2b987a1b16adc3210630e196f5a71aa686a86818d0236d0db5b2671572a2"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvn_85gofer.t",
+              "lineSha256": "164e0722137fef0b043081f5fb77021053b39c2e07b441f076c0c88882094ef0"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvn_85gofer.t",
+              "lineSha256": "1d8b66aa9ad83331b3984222639749cc3470320d24f0b38b074e91369e6136f3"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvn_85gofer.t",
+              "lineSha256": "2776eb834bdd6333d62ff9e2fe5b8faf12981feffdf35c68f0bed47d348a7447"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvn_85gofer.t",
+              "lineSha256": "2c3f0c1b434bf2a83a3b6ed218e58bb1809aaba7eec1536e7da9f6bbecdf64f2"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvn_85gofer.t",
+              "lineSha256": "2c828802c2501434af11940d21f46f662ed52325aa998587eac1046ae5ba4e44"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvn_85gofer.t",
+              "lineSha256": "4e33defafd6267951612cb6c85296985dd65329f80699f612af81e4bee515111"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvn_85gofer.t",
+              "lineSha256": "4f76df22d309973bdd033eb47b131abf2a79572af0930a80f8147b0239487294"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvn_85gofer.t",
+              "lineSha256": "544ce75ac6849f8454719cf57afc3e3957aec6892fdf5ec4534efb8508e98c31"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvn_85gofer.t",
+              "lineSha256": "5537febfed77e4989433b7a46480f85998567bd337c078681cb2ed86ce624560"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvn_85gofer.t",
+              "lineSha256": "8be8e19e23bf17f210793448fcce28dea29a7493f2075c285759f8678bf6c4a9"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvn_85gofer.t",
+              "lineSha256": "9ca2f953930a77d96606fa24fea2cdb64624a165aef386ba7c64c00f3be00b3a"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvn_85gofer.t",
+              "lineSha256": "a16e806e4da0dfad3fe4a6a02e93e23ca838c75a18bf47a3a407cd7dfe96da5e"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvn_85gofer.t",
+              "lineSha256": "b0d7bdde1011d279fd52aa25c135a5c97bf4cf2e9952ac34c900123b77251ac5"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvn_85gofer.t",
+              "lineSha256": "b7539a7f035332e060a35b48ae0c7f01e4398295c22b6315c1739be5a429dec7"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvn_85gofer.t",
+              "lineSha256": "de5896e17c45836dc3187834e2960eca459d5f73420aeec1815fa8133ad16cee"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvn_85gofer.t",
+              "lineSha256": "f38d4ffd84eca7bcb3656a2ff40dded59e3ecf2da0b5e45e46ba139cec794c94"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_01basics.t",
+              "lineSha256": "1127c5413c5cec5e95915e1dcaf4264f32eda82610822ec8907c1f8e3215ff45"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_01basics.t",
+              "lineSha256": "169457b0b628c5230fb1270921c0295d05666dd118886b6614d5e2e3545ec409"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_01basics.t",
+              "lineSha256": "16a1a57004f88fe5ac20452134f22ab89873bb9c658f008de46f955dbcc3e645"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_01basics.t",
+              "lineSha256": "1f4918744805462d801b853a10b716cbf4ed0c094727b40eab64b7c4b31ed32b"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_01basics.t",
+              "lineSha256": "3fa9d9710704457bebe10b04d9d3e5e762605fdc8caf1cb7fa1890e6b6342165"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_01basics.t",
+              "lineSha256": "ec5eaa388fd40c29b941ee8c5c3325662eea3343d1ef18b19a56c2e2a0998158"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_02dbidrv.t",
+              "lineSha256": "00879d9f5db7523f38e75c096cdb255b57eabdaab1dbd21172128bc0681adfac"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_02dbidrv.t",
+              "lineSha256": "2da6708d28273bedd67a2e04cb15b77202696541d083600e916e3a20e891324a"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_02dbidrv.t",
+              "lineSha256": "3af4b944810a9e06cc3289ecb155aaa82638d294c277b1725d3c6e7d65242af8"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_02dbidrv.t",
+              "lineSha256": "5f232f3ea2b8adc4434411af0c5019430babeff77fe3d9d3bed381f991eb2ee1"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_02dbidrv.t",
+              "lineSha256": "86d97a6571b19ebafe9b873ed6de46e2e0e060757d63a65df8deb995b1401cba"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_02dbidrv.t",
+              "lineSha256": "8b2e2b7535c12dc47d26324886ac11409b6d6f658d8e6f6406dadae704c0a7e8"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_02dbidrv.t",
+              "lineSha256": "8b7a965ebddbacab3317e31929fa8443802c5115700df15dcb3d6e1cdd57c926"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_02dbidrv.t",
+              "lineSha256": "b09e74c88e23fe9c25eb71eb401e6643a54fece6b888b05024adba840ac66d50"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_02dbidrv.t",
+              "lineSha256": "c45c84bc51107e430d57bac52908a6c36c9d97ab5c7eb09593d4d0be6a5fb0bf"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_02dbidrv.t",
+              "lineSha256": "fba63f4e83d6419680a5f24ac4cd2e61b4b7ab1b57157b9e0a2cf939075f98f0"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_02dbidrv.t",
+              "lineSha256": "fca0f18c0a8e2ab1bad867f87f13952b1062028f22d213b34c77d4180a6b2b90"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_03handle.t",
+              "lineSha256": "09657731e3a15a52612d814fa32294b7f6c594c68a2834ad0f49aa7600fa1a88"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_03handle.t",
+              "lineSha256": "101490c5f25d05c72cf3116ee75399670a94187ff253bb392b19e5e2503c2bfb"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_03handle.t",
+              "lineSha256": "1159009ed32ecb177cf330f3610652707de19ad9ab2d66087668288504ca5cba"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_03handle.t",
+              "lineSha256": "12342c4e2b630f959d1d25ba2de338b7d907a6247491bfbc55757aa9018561d1"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_03handle.t",
+              "lineSha256": "1564602c5f98dd3b33b39a35e29de47f764ba32912dae673cdaf87d891dea224"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_03handle.t",
+              "lineSha256": "1b16b35dd5be3be38612a73d607cdb0482dde93cc167927563e54f8e1328e722"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_03handle.t",
+              "lineSha256": "1fd0ef8b5d03da19070c60aaf0281c20a09ed4f174cba222080c085a6ef97296"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_03handle.t",
+              "lineSha256": "22d536a6655aeb60b8b31159ed0e7b5831d4c7b968b127f5b00bce673b600bdd"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_03handle.t",
+              "lineSha256": "291919a600dce3f1c59aa2be73dfda342469ff6dc8c8b15f80938922c96a0ff6"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_03handle.t",
+              "lineSha256": "2957dcf156b5c59c28b9c75e709c116d27a168847784fece4175b39aff00a915"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_03handle.t",
+              "lineSha256": "2d22c4bf6e71d8a8c7ee1df103aa911e95b9ab87c6d17d33af7895b0bb8108e6"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_03handle.t",
+              "lineSha256": "2df2905e6ff56ab2cf5f07ff92b6d7c37dd9878aec0fab145d8734c5d6ea262a"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_03handle.t",
+              "lineSha256": "322918e6fb57706652dc28a00f7702498cadc7d6a2ebedf0d7e952436f56a476"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_03handle.t",
+              "lineSha256": "36f09e99bbcc6f2111405a036b21f83b3868479ef42a239e4e00dbe2441ef41e"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_03handle.t",
+              "lineSha256": "3dd326dc88d799187aacc1bc0c23572ce7d50b551efbbbdfa21edc3fd8706ac7"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_03handle.t",
+              "lineSha256": "56c0500753245650496021dc34119bf1371aa2671e6722bb895b051c7fec828a"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_03handle.t",
+              "lineSha256": "5c434c33c1c37dc7eee505a6c6c88e7fdc7fc82923b746f2fbde217668e489cf"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_03handle.t",
+              "lineSha256": "60f2ce0cdf87698f344dd5f2882639b4cbe3fa835ae6b0389b3f5f3fde6079b5"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_03handle.t",
+              "lineSha256": "66fb415f980187cc2ec3999dbad517a8b8ff37108e80e264f54fd52216fda838"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_03handle.t",
+              "lineSha256": "6b4d93f2d54b224f5c4c036abf415fb118b640cfeb95b11f383ce85ea607d166"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_03handle.t",
+              "lineSha256": "71e15af93c7f4936ba2d2f47871324aaf34a7e2d65ac65d75993148850f0fe24"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_03handle.t",
+              "lineSha256": "76308c8aa3387da1baea9ca143dabf1f2fe306d696ed2d5909347460d2bcac4a"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_03handle.t",
+              "lineSha256": "7a5e3d8261316422de2295194b9a0e203bf854bc3a41e07986ddd1a0ac3f7f6c"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_03handle.t",
+              "lineSha256": "7c591ec4d70cbf16210806959eb7168a1d00f89dae8074f06ffd0c2d921b19f8"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_03handle.t",
+              "lineSha256": "7c88628f9b7636a91a77bb706a4d5e5e067880e889b11d8baf90a84edb10af58"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_03handle.t",
+              "lineSha256": "85716e3cfe903b1d91f42bd87e1ab75edd5ba8389c0d2739e0071204f439b6fa"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_03handle.t",
+              "lineSha256": "8ecbe2cc1656865d5fb77a5ce3b8e7561bd12f2496d9cbd1d53371d1ed1c0665"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_03handle.t",
+              "lineSha256": "915a0b991559537bb744b90eba9c28cbe24dabf29173f9aebc67f4ec5aff5c80"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_03handle.t",
+              "lineSha256": "92958b9ad1759f904ce068fc3d7af3816b8c783c9d79ccf4e4e30c28b42eb25c"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_03handle.t",
+              "lineSha256": "94f8c445becbd42488346cbc7d81d7d387959b57b924f60e41e24b97396d43a7"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_03handle.t",
+              "lineSha256": "97bc5a37a0b2920604d6fc69cd3446db37efdeab4bc62f0606542b771803f5be"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_03handle.t",
+              "lineSha256": "988a848bb826a991fe58ff740aa9a57928c955273daf0db9d5ffdc25c02f3614"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_03handle.t",
+              "lineSha256": "98b970bd6b074ab7fcabc84db325958a82a769fb28ee3a5a66892b7ea6b655cf"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_03handle.t",
+              "lineSha256": "9c037b4756fc9400b012db9972bcdba3b10118030275c81ce20dacbb8f10d85e"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_03handle.t",
+              "lineSha256": "9d62f733aada7e8a5daaaf7b62599682d58b5bff3a9ad38ad372b9dc3b51e19e"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_03handle.t",
+              "lineSha256": "9ec102f7b913571c7e5a50f673dd81547fbb708354bd4f096af4d1a6ba900793"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_03handle.t",
+              "lineSha256": "9f960a2194d87b5112b8498a7c3f9499b8651e4ed77d158d9b43c613871d5c88"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_03handle.t",
+              "lineSha256": "9ff1526ca4af3105ffc1bcac777a8dcb3da1c142f9c2d1c267346f85197efb1f"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_03handle.t",
+              "lineSha256": "a71de955d8fbc1341f2ce2474da71ce8c98336944aa95cccdf085dd60012b32e"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_03handle.t",
+              "lineSha256": "ac0ea159384d92b3441e9147000eb2c1c7b157c6b0a4662d1f53702d3818c03a"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_03handle.t",
+              "lineSha256": "ae723dfe67c029dfa0f7b1c0472dcfa70314bb4b0e55f74313d7268d0a5bc2c5"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_03handle.t",
+              "lineSha256": "af03567d5a24d4b5ac40cef81688f856f6d2515314103b6b922893ece7062cf2"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_03handle.t",
+              "lineSha256": "b0c39d06743bf3ce13bf55e2b30cdbef0a4c8f3547336bac3b56ad40ee30835e"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_03handle.t",
+              "lineSha256": "b121934b227ae255d0ff77519671f4f5d234d8a1f0e8a532b4d5bb4c6f42e5d1"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_03handle.t",
+              "lineSha256": "b1b71fceb7ca73194f4e54bb01210c35de143c64a11686573afc6bad83415c09"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_03handle.t",
+              "lineSha256": "b921633278f4158629b2f20b14be08e0bd0ccacf57345b4ce271baafbec0ad54"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_03handle.t",
+              "lineSha256": "bff1bad9089d32d832de94d7529a0a06fa02d6b8f4087c278eefc61053d3eccb"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_03handle.t",
+              "lineSha256": "c2c673f69bd8768b51d08ffae60aa58d319aed384d2e2bd6401715f309c54aa7"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_03handle.t",
+              "lineSha256": "c4252c2ff09c13d711c22cb6370de7e18cbc8455b53c6963cb5cf0cab8b915a5"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_03handle.t",
+              "lineSha256": "ca54fb99b8929ae00a2c14919fb0b6c2711028a3c027ff8e52047e99da15b5c5"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_03handle.t",
+              "lineSha256": "cea7d4623cf29b0a01a897ff91232ca846ba400a6975e6f747b817541bb8623f"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_03handle.t",
+              "lineSha256": "d62a5f753f61de0b89dfa5aaa0067225ab160b2cdb69abcbf5b5f970b20e0228"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_03handle.t",
+              "lineSha256": "d8397a6875272061a548a05ef53434c35b0939fe05172eebc0e64dc8dc33e491"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_03handle.t",
+              "lineSha256": "f6711ba04a23605cf52524db9297d00149b709d13b2c6739af77dbac63acd25d"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_03handle.t",
+              "lineSha256": "fbbe9a3e3f2d0a3d845a12e88ff6320f40235ae9de648a8cc8595bc8df0f8292"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_03handle.t",
+              "lineSha256": "fc36aaea485547c861765ba0f81ffc3577b73b47d46c9be06d21fd3f0f89df9c"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_03handle.t",
+              "lineSha256": "fd1d899a0ee839cddbcd496b2d7cf9ce61eff0b20e4443bba4d2dc69706cfd48"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_06attrs.t",
+              "lineSha256": "1c720f069e5c18b7b3bea1a917b5262a90affb8ab9673e675c629aede5b4350a"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_06attrs.t",
+              "lineSha256": "3f69f390aa1a1edf5805f57abcd8d5d85e91240ee7707ae51dd39e600296f489"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_06attrs.t",
+              "lineSha256": "603f25cfcc5acbbe3fb4f3b897d7fd54796c62ffd914b4ad271de5612a858db2"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_06attrs.t",
+              "lineSha256": "6a53bd1ffa5de911ddee400367241b213ca7d65663921e238c27deb42ad1fa50"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_06attrs.t",
+              "lineSha256": "7a663c7a458b4f7e268d5768d5bec08a1c787db0e35c788eb1692a9a13fc77cf"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_06attrs.t",
+              "lineSha256": "7b41288d385c322e5105a69c2dde9db6c8e9fe36acb4ce82da18cfea868026cf"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_06attrs.t",
+              "lineSha256": "8d6ad2d375d89747a3c8f1868e4e123fa2d70649dbab5b1a82d3061074d31e8f"
+            },
+            {
+              "class": "file-skip",
+              "count": 1,
+              "file": "t/zvp_07kids.t",
+              "lineSha256": "6f41c92aa98ca1a849236b9390c33be3a39ea4973e8c0b455e3d3a22e9e65daa"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_10examp.t",
+              "lineSha256": "3883f64629fe4b05275bbc1a958bc49831f93fe927f8c3b6e4504adea40153f5"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_10examp.t",
+              "lineSha256": "589dd8f38baf65013c685a3e20a6c71926da8b97ba3dc3937c67668c2e243315"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_10examp.t",
+              "lineSha256": "a5573d2f6fecaecbf8baac7804ac461f9a64e38b76edb3c6d50fb54374b83ddd"
+            },
+            {
+              "class": "todo",
+              "count": 1,
+              "file": "t/zvp_10examp.t",
+              "lineSha256": "026acdcaf550c23fc173574dead92fd820eee9beeb8c8087ad8bcf17c633c16b"
+            },
+            {
+              "class": "todo",
+              "count": 1,
+              "file": "t/zvp_10examp.t",
+              "lineSha256": "2a073149ba820ea654972e49d94a0c0cae017156678dc0caf557c3ccaf234049"
+            },
+            {
+              "class": "file-skip",
+              "count": 1,
+              "file": "t/zvp_13taint.t",
+              "lineSha256": "ca12339fd270c87244f53aaeb1f5c496ff8fd6b5ae86faa7945698a315e21c62"
+            },
+            {
+              "class": "file-skip",
+              "count": 1,
+              "file": "t/zvp_40profile.t",
+              "lineSha256": "ad2df27378764d8eb06a12f83ef92143f9ef5e9b55fca95d4668c6ddee55e6e6"
+            },
+            {
+              "class": "file-skip",
+              "count": 1,
+              "file": "t/zvp_41prof_dump.t",
+              "lineSha256": "2e6fd68bdf533f91444078b4713232f9b226ed5f48b4077bd7622a4a4f58cc0b"
+            },
+            {
+              "class": "file-skip",
+              "count": 1,
+              "file": "t/zvp_42prof_data.t",
+              "lineSha256": "661f1bb86030822ee6930afecd5f6ba41080beb62cc0dc5bc69b19947f571929"
+            },
+            {
+              "class": "file-skip",
+              "count": 1,
+              "file": "t/zvp_43prof_env.t",
+              "lineSha256": "b4d068e0b17fd5e2d0a57e5016f5325100f313ce554ee5a3574e1e9dad0ae7d5"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_48dbi_dbd_sqlengine.t",
+              "lineSha256": "1deedefa1b4a88fd3c4fc32b98a0343698f3de1d52fe2f517cd4f9f870f19f9b"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_48dbi_dbd_sqlengine.t",
+              "lineSha256": "1f7541f8d50a7be8df0c899fb95d61a58cc5b9d626fe10244115d3e39771fd63"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_48dbi_dbd_sqlengine.t",
+              "lineSha256": "ba4197cd2e657ed360dae38e81fa8c76914fde1a71db908fe4be4c397b8dc3b9"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_48dbi_dbd_sqlengine.t",
+              "lineSha256": "d4bae8816df4f5803209665e1007ec5154859d4ba9a2f9d5313ad3ed5108f6e4"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_48dbi_dbd_sqlengine.t",
+              "lineSha256": "ebf22f342a5281a23e0581c14f5ca71d3ca4443f963a380cb07968eff48f4669"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_51dbm_file.t",
+              "lineSha256": "ae3554ea0fb49b0a13b397f94419f8a9dadee7b8f3aca2d3b508bdec893de610"
+            },
+            {
+              "class": "file-skip",
+              "count": 1,
+              "file": "t/zvp_52dbm_complex.t",
+              "lineSha256": "3424d6a2410b23a775fbe5496dbd0a4f7c6f658416e1ffd0fce97baa1b9cd1e6"
+            },
+            {
+              "class": "file-skip",
+              "count": 1,
+              "file": "t/zvp_60preparse.t",
+              "lineSha256": "527ed07ab9625552b88b6ebbf51a57f94ae089ea8a4ddcfe5a72876c4d5a91b5"
+            },
+            {
+              "class": "file-skip",
+              "count": 1,
+              "file": "t/zvp_70callbacks.t",
+              "lineSha256": "db2c72a7756da8801a4378f6352f041b19cf600d3347d863d872fb50ff0daa67"
+            },
+            {
+              "class": "skipped",
+              "count": 1,
+              "file": "t/zvp_80proxy.t",
+              "lineSha256": "856aaf61619cad2c68ca62c5f4378b8c1eb03bf2ff03a9e673b2b696d1433f2a"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_85gofer.t",
+              "lineSha256": "04a81ef8bac1e0833ddb0ccdd58a835358610438ccffba7f7a13155e3513c8e1"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_85gofer.t",
+              "lineSha256": "089e2b987a1b16adc3210630e196f5a71aa686a86818d0236d0db5b2671572a2"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_85gofer.t",
+              "lineSha256": "164e0722137fef0b043081f5fb77021053b39c2e07b441f076c0c88882094ef0"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_85gofer.t",
+              "lineSha256": "1d8b66aa9ad83331b3984222639749cc3470320d24f0b38b074e91369e6136f3"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_85gofer.t",
+              "lineSha256": "2776eb834bdd6333d62ff9e2fe5b8faf12981feffdf35c68f0bed47d348a7447"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_85gofer.t",
+              "lineSha256": "2c3f0c1b434bf2a83a3b6ed218e58bb1809aaba7eec1536e7da9f6bbecdf64f2"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_85gofer.t",
+              "lineSha256": "2c828802c2501434af11940d21f46f662ed52325aa998587eac1046ae5ba4e44"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_85gofer.t",
+              "lineSha256": "4e33defafd6267951612cb6c85296985dd65329f80699f612af81e4bee515111"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_85gofer.t",
+              "lineSha256": "4f76df22d309973bdd033eb47b131abf2a79572af0930a80f8147b0239487294"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_85gofer.t",
+              "lineSha256": "544ce75ac6849f8454719cf57afc3e3957aec6892fdf5ec4534efb8508e98c31"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_85gofer.t",
+              "lineSha256": "5537febfed77e4989433b7a46480f85998567bd337c078681cb2ed86ce624560"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_85gofer.t",
+              "lineSha256": "8be8e19e23bf17f210793448fcce28dea29a7493f2075c285759f8678bf6c4a9"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_85gofer.t",
+              "lineSha256": "9ca2f953930a77d96606fa24fea2cdb64624a165aef386ba7c64c00f3be00b3a"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_85gofer.t",
+              "lineSha256": "a16e806e4da0dfad3fe4a6a02e93e23ca838c75a18bf47a3a407cd7dfe96da5e"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_85gofer.t",
+              "lineSha256": "b0d7bdde1011d279fd52aa25c135a5c97bf4cf2e9952ac34c900123b77251ac5"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_85gofer.t",
+              "lineSha256": "b7539a7f035332e060a35b48ae0c7f01e4398295c22b6315c1739be5a429dec7"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_85gofer.t",
+              "lineSha256": "de5896e17c45836dc3187834e2960eca459d5f73420aeec1815fa8133ad16cee"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvp_85gofer.t",
+              "lineSha256": "f38d4ffd84eca7bcb3656a2ff40dded59e3ecf2da0b5e45e46ba139cec794c94"
+            },
+            {
+              "class": "file-skip",
+              "count": 1,
+              "file": "t/zvp_86gofer_fail.t",
+              "lineSha256": "5de22908a6bf56ad060aea6cc036774aeb47a0ae9515bfc4589553af5b59fbd3"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgn_48dbi_dbd_sqlengine.t",
+              "lineSha256": "1deedefa1b4a88fd3c4fc32b98a0343698f3de1d52fe2f517cd4f9f870f19f9b"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgn_48dbi_dbd_sqlengine.t",
+              "lineSha256": "1f7541f8d50a7be8df0c899fb95d61a58cc5b9d626fe10244115d3e39771fd63"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgn_48dbi_dbd_sqlengine.t",
+              "lineSha256": "ba4197cd2e657ed360dae38e81fa8c76914fde1a71db908fe4be4c397b8dc3b9"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgn_48dbi_dbd_sqlengine.t",
+              "lineSha256": "d4bae8816df4f5803209665e1007ec5154859d4ba9a2f9d5313ad3ed5108f6e4"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgn_48dbi_dbd_sqlengine.t",
+              "lineSha256": "ebf22f342a5281a23e0581c14f5ca71d3ca4443f963a380cb07968eff48f4669"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgn_49dbd_file.t",
+              "lineSha256": "3aa78c47a58e935d6b1988694ccc999dfee9290412a0c9c3c055ac42b1f51ba2"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgn_49dbd_file.t",
+              "lineSha256": "438f18e647ad5684f952a2c3b6909f5c0c86d8b88e699c52c88e1eb7e77609dc"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgn_49dbd_file.t",
+              "lineSha256": "47b7e1f39ecd28453cebb5d14f9cf3d9aeb6c5cab3896496485912320b2f52dd"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgn_49dbd_file.t",
+              "lineSha256": "6ff65593d4d56b681867ca2491e4c097dd04c899b83d4af0e7220949428e807e"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgn_49dbd_file.t",
+              "lineSha256": "7f0cbf01695c7d8d0419181dc0a9bc61c0ffa94ad11c632bc9d2e45664281fdd"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgn_49dbd_file.t",
+              "lineSha256": "8a1c3fd82d753ce7b8e239d3a9927f4181261745d4435823089829c799097b25"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgn_49dbd_file.t",
+              "lineSha256": "91bc759734c87cea05ae3e97601bb2a78020131bb4d84216e553e0f56ce0b707"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgn_49dbd_file.t",
+              "lineSha256": "9637c069bfe923b998f5351a0f222962c58d612ff198d65e38f09d4ad4d2f3f2"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgn_49dbd_file.t",
+              "lineSha256": "a12842360836e961977f6ee2fb31f9380677cf1e5cf6b206fa740f1db2c7b552"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgn_49dbd_file.t",
+              "lineSha256": "d14ead60ff5c32a267fb878924617ed8cd3c631269f99dfd8b5795464e4bd66a"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgn_49dbd_file.t",
+              "lineSha256": "e47b1dc4ab678f41487724e63e37e0d403c01ec2f6350856ced3a1f047fba0bf"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgn_50dbm_simple.t",
+              "lineSha256": "25c15b9181ca34e9dcaf5380d53ae7288242b3c52f23c8b8b6bcd9fc2fc19bca"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgn_50dbm_simple.t",
+              "lineSha256": "f91f2b2248184513531b5f58abd9d6f621879d6fa12a32122537122f47c11d8f"
+            },
+            {
+              "class": "todo",
+              "count": 1,
+              "file": "t/zvxgn_50dbm_simple.t",
+              "lineSha256": "07cbcfe9a7e41899f3ff7d0e01e358ddd66d8985bfc1a35f5923251b07c9d233"
+            },
+            {
+              "class": "todo",
+              "count": 1,
+              "file": "t/zvxgn_50dbm_simple.t",
+              "lineSha256": "6896b92280696de4764d114ff6e7d9996fdffef0ad0ab70c26f58be56ee70cf7"
+            },
+            {
+              "class": "todo",
+              "count": 1,
+              "file": "t/zvxgn_50dbm_simple.t",
+              "lineSha256": "8ddc065d6e8c03c788efda13b5d515866e2a678ccf5ea1bf98ff6d2d0dd6ceb8"
+            },
+            {
+              "class": "todo",
+              "count": 1,
+              "file": "t/zvxgn_50dbm_simple.t",
+              "lineSha256": "fc83953512f3527485e7bf26fed00af734e3898d4e42d99966ccd69469fc144e"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgn_51dbm_file.t",
+              "lineSha256": "dbf56afd078b61cc2f2370ad68b82fb9bb91f90a72f9cc8cb2dee113a83d1086"
+            },
+            {
+              "class": "file-skip",
+              "count": 1,
+              "file": "t/zvxgn_52dbm_complex.t",
+              "lineSha256": "fb5ab82fe7707393b4d34cfae3d772d15afdaf96fc391188038fd3bb8bffa4fa"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgn_85gofer.t",
+              "lineSha256": "04a81ef8bac1e0833ddb0ccdd58a835358610438ccffba7f7a13155e3513c8e1"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgn_85gofer.t",
+              "lineSha256": "089e2b987a1b16adc3210630e196f5a71aa686a86818d0236d0db5b2671572a2"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgn_85gofer.t",
+              "lineSha256": "0ab8731194b43b76c116f3ba39d1b6423646dc581273d71a35a695e7d79af2ae"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgn_85gofer.t",
+              "lineSha256": "0c082ec5b19bd959aa905413b57adc5aa3b2fbe5f2b2dd2cfc1c2db71da713f0"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgn_85gofer.t",
+              "lineSha256": "164e0722137fef0b043081f5fb77021053b39c2e07b441f076c0c88882094ef0"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgn_85gofer.t",
+              "lineSha256": "1842cc9a0c4150a0718ac4ccd518c9c0c63168136cd804f7b554e1ac1905157b"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgn_85gofer.t",
+              "lineSha256": "1a7d65762e320aa5c3f9277b68e5d78159048554f5001d9f69b804d6fc15a779"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgn_85gofer.t",
+              "lineSha256": "1d8b66aa9ad83331b3984222639749cc3470320d24f0b38b074e91369e6136f3"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgn_85gofer.t",
+              "lineSha256": "242042e7463d90a8091b83bcf233d9b100a012b89ecd6daaedc75bc69a55d235"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgn_85gofer.t",
+              "lineSha256": "267c72d34960b2b4191a359bbd4d8c298dc62846c22ab8bf3aaac2990f028e53"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgn_85gofer.t",
+              "lineSha256": "2776eb834bdd6333d62ff9e2fe5b8faf12981feffdf35c68f0bed47d348a7447"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgn_85gofer.t",
+              "lineSha256": "2c3f0c1b434bf2a83a3b6ed218e58bb1809aaba7eec1536e7da9f6bbecdf64f2"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgn_85gofer.t",
+              "lineSha256": "2c828802c2501434af11940d21f46f662ed52325aa998587eac1046ae5ba4e44"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgn_85gofer.t",
+              "lineSha256": "34c80a5dd55cc922e9e3c4c25ad207a114507c7a399678377f30448d202868cf"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgn_85gofer.t",
+              "lineSha256": "368793ba9ce9f6e0f3005b201759820f09aedbffd11210efced1460f30e9b2e9"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgn_85gofer.t",
+              "lineSha256": "3ba2ac141e366eb548299698316bf7fa630c79b991d1aa2eb8e5e59ea33b48f2"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgn_85gofer.t",
+              "lineSha256": "3cb9eeaa2d40604932d3634382867c245f81c3f46d72f15e025280b1795322f3"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgn_85gofer.t",
+              "lineSha256": "48e536a8a6b246bcdf213d9645934376b7cad426238c2262a0737bb63f00780e"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgn_85gofer.t",
+              "lineSha256": "4e33defafd6267951612cb6c85296985dd65329f80699f612af81e4bee515111"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgn_85gofer.t",
+              "lineSha256": "4edcfd2489f0b4d67670049125429e62569b82c942c10931161f7ea962f4f667"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgn_85gofer.t",
+              "lineSha256": "4f76df22d309973bdd033eb47b131abf2a79572af0930a80f8147b0239487294"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgn_85gofer.t",
+              "lineSha256": "544ce75ac6849f8454719cf57afc3e3957aec6892fdf5ec4534efb8508e98c31"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgn_85gofer.t",
+              "lineSha256": "5537febfed77e4989433b7a46480f85998567bd337c078681cb2ed86ce624560"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgn_85gofer.t",
+              "lineSha256": "598339020afeb6fed596275491acdcbc1ff4c68b00d8ceea5947e62c4a2e9979"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgn_85gofer.t",
+              "lineSha256": "60211c347010c9080ca0037612e2d35bdb72ef3121fb909ab9859f16a3b81ab0"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgn_85gofer.t",
+              "lineSha256": "6c28101e58c2da27ecd9180d3d5b8e282187a2755fd1211d7a8e88a19444cbee"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgn_85gofer.t",
+              "lineSha256": "7dcae71a53a5422937cb7b08bde5d3c0511494b8a22b60d13c12cdd751554279"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgn_85gofer.t",
+              "lineSha256": "8148b695d7c198075ea88cc1f8d0ee69764014cd2453aaf55cebdf27fc1da3bb"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgn_85gofer.t",
+              "lineSha256": "8bb96a7ca565f422edd92bac04ee0342b1106fe8e313aae2b610475cff53cd55"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgn_85gofer.t",
+              "lineSha256": "8be8e19e23bf17f210793448fcce28dea29a7493f2075c285759f8678bf6c4a9"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgn_85gofer.t",
+              "lineSha256": "9014a45d0bd39612d125abeef8988abb731cadadd8b03391a40f9cc453a0352b"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgn_85gofer.t",
+              "lineSha256": "90203ea8f8a491c389ea5738152a52c3abcfbd9535f2d5bfe254b5af248d9160"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgn_85gofer.t",
+              "lineSha256": "9ca2f953930a77d96606fa24fea2cdb64624a165aef386ba7c64c00f3be00b3a"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgn_85gofer.t",
+              "lineSha256": "a16e806e4da0dfad3fe4a6a02e93e23ca838c75a18bf47a3a407cd7dfe96da5e"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgn_85gofer.t",
+              "lineSha256": "aa950537dfcb2236a487bb868c4509d639d1f2519fa93b89ee65d5c38da8ab68"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgn_85gofer.t",
+              "lineSha256": "aeb1ebcb34993a2e862a19bccea33c2bdcf4783c536aefb1ca436c6ab5cd245d"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgn_85gofer.t",
+              "lineSha256": "b0d7bdde1011d279fd52aa25c135a5c97bf4cf2e9952ac34c900123b77251ac5"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgn_85gofer.t",
+              "lineSha256": "b23d5c950321143e98ade4dd662b22b1ab145fd03100479ac6a91950d215a48d"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgn_85gofer.t",
+              "lineSha256": "b7539a7f035332e060a35b48ae0c7f01e4398295c22b6315c1739be5a429dec7"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgn_85gofer.t",
+              "lineSha256": "b8123e599bf6f0db7ce8b95cfea857354d4f147d09de5d32b364add0f5242597"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgn_85gofer.t",
+              "lineSha256": "de5896e17c45836dc3187834e2960eca459d5f73420aeec1815fa8133ad16cee"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgn_85gofer.t",
+              "lineSha256": "ef00f3d1b8d3271dfc33b6b93bb5f9bfb42cc45a76ed3d9f292459c60cac4a18"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgn_85gofer.t",
+              "lineSha256": "f32ad175aac4188b88477dee5e5374105cfe8b96e002c10ff48c222e939694e0"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgn_85gofer.t",
+              "lineSha256": "f38d4ffd84eca7bcb3656a2ff40dded59e3ecf2da0b5e45e46ba139cec794c94"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgn_85gofer.t",
+              "lineSha256": "fd0c71dafedfeef8ad11b472da681039d68ed213d0d238e356a62f6167d8e846"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgnp_48dbi_dbd_sqlengine.t",
+              "lineSha256": "1deedefa1b4a88fd3c4fc32b98a0343698f3de1d52fe2f517cd4f9f870f19f9b"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgnp_48dbi_dbd_sqlengine.t",
+              "lineSha256": "1f7541f8d50a7be8df0c899fb95d61a58cc5b9d626fe10244115d3e39771fd63"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgnp_48dbi_dbd_sqlengine.t",
+              "lineSha256": "ba4197cd2e657ed360dae38e81fa8c76914fde1a71db908fe4be4c397b8dc3b9"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgnp_48dbi_dbd_sqlengine.t",
+              "lineSha256": "d4bae8816df4f5803209665e1007ec5154859d4ba9a2f9d5313ad3ed5108f6e4"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgnp_48dbi_dbd_sqlengine.t",
+              "lineSha256": "ebf22f342a5281a23e0581c14f5ca71d3ca4443f963a380cb07968eff48f4669"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgnp_49dbd_file.t",
+              "lineSha256": "3aa78c47a58e935d6b1988694ccc999dfee9290412a0c9c3c055ac42b1f51ba2"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgnp_49dbd_file.t",
+              "lineSha256": "438f18e647ad5684f952a2c3b6909f5c0c86d8b88e699c52c88e1eb7e77609dc"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgnp_49dbd_file.t",
+              "lineSha256": "47b7e1f39ecd28453cebb5d14f9cf3d9aeb6c5cab3896496485912320b2f52dd"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgnp_49dbd_file.t",
+              "lineSha256": "6ff65593d4d56b681867ca2491e4c097dd04c899b83d4af0e7220949428e807e"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgnp_49dbd_file.t",
+              "lineSha256": "7f0cbf01695c7d8d0419181dc0a9bc61c0ffa94ad11c632bc9d2e45664281fdd"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgnp_49dbd_file.t",
+              "lineSha256": "8a1c3fd82d753ce7b8e239d3a9927f4181261745d4435823089829c799097b25"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgnp_49dbd_file.t",
+              "lineSha256": "91bc759734c87cea05ae3e97601bb2a78020131bb4d84216e553e0f56ce0b707"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgnp_49dbd_file.t",
+              "lineSha256": "9637c069bfe923b998f5351a0f222962c58d612ff198d65e38f09d4ad4d2f3f2"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgnp_49dbd_file.t",
+              "lineSha256": "a12842360836e961977f6ee2fb31f9380677cf1e5cf6b206fa740f1db2c7b552"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgnp_49dbd_file.t",
+              "lineSha256": "d14ead60ff5c32a267fb878924617ed8cd3c631269f99dfd8b5795464e4bd66a"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgnp_49dbd_file.t",
+              "lineSha256": "e47b1dc4ab678f41487724e63e37e0d403c01ec2f6350856ced3a1f047fba0bf"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgnp_50dbm_simple.t",
+              "lineSha256": "25c15b9181ca34e9dcaf5380d53ae7288242b3c52f23c8b8b6bcd9fc2fc19bca"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgnp_50dbm_simple.t",
+              "lineSha256": "f91f2b2248184513531b5f58abd9d6f621879d6fa12a32122537122f47c11d8f"
+            },
+            {
+              "class": "todo",
+              "count": 1,
+              "file": "t/zvxgnp_50dbm_simple.t",
+              "lineSha256": "07cbcfe9a7e41899f3ff7d0e01e358ddd66d8985bfc1a35f5923251b07c9d233"
+            },
+            {
+              "class": "todo",
+              "count": 1,
+              "file": "t/zvxgnp_50dbm_simple.t",
+              "lineSha256": "6896b92280696de4764d114ff6e7d9996fdffef0ad0ab70c26f58be56ee70cf7"
+            },
+            {
+              "class": "todo",
+              "count": 1,
+              "file": "t/zvxgnp_50dbm_simple.t",
+              "lineSha256": "8ddc065d6e8c03c788efda13b5d515866e2a678ccf5ea1bf98ff6d2d0dd6ceb8"
+            },
+            {
+              "class": "todo",
+              "count": 1,
+              "file": "t/zvxgnp_50dbm_simple.t",
+              "lineSha256": "fc83953512f3527485e7bf26fed00af734e3898d4e42d99966ccd69469fc144e"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgnp_51dbm_file.t",
+              "lineSha256": "dbf56afd078b61cc2f2370ad68b82fb9bb91f90a72f9cc8cb2dee113a83d1086"
+            },
+            {
+              "class": "file-skip",
+              "count": 1,
+              "file": "t/zvxgnp_52dbm_complex.t",
+              "lineSha256": "e1b980ac3e249c6838ff733b23946e72b7beb485ecba162b14ac878b1613a572"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgnp_85gofer.t",
+              "lineSha256": "04a81ef8bac1e0833ddb0ccdd58a835358610438ccffba7f7a13155e3513c8e1"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgnp_85gofer.t",
+              "lineSha256": "089e2b987a1b16adc3210630e196f5a71aa686a86818d0236d0db5b2671572a2"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgnp_85gofer.t",
+              "lineSha256": "0ab8731194b43b76c116f3ba39d1b6423646dc581273d71a35a695e7d79af2ae"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgnp_85gofer.t",
+              "lineSha256": "0c082ec5b19bd959aa905413b57adc5aa3b2fbe5f2b2dd2cfc1c2db71da713f0"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgnp_85gofer.t",
+              "lineSha256": "164e0722137fef0b043081f5fb77021053b39c2e07b441f076c0c88882094ef0"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgnp_85gofer.t",
+              "lineSha256": "1842cc9a0c4150a0718ac4ccd518c9c0c63168136cd804f7b554e1ac1905157b"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgnp_85gofer.t",
+              "lineSha256": "1a7d65762e320aa5c3f9277b68e5d78159048554f5001d9f69b804d6fc15a779"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgnp_85gofer.t",
+              "lineSha256": "1d8b66aa9ad83331b3984222639749cc3470320d24f0b38b074e91369e6136f3"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgnp_85gofer.t",
+              "lineSha256": "242042e7463d90a8091b83bcf233d9b100a012b89ecd6daaedc75bc69a55d235"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgnp_85gofer.t",
+              "lineSha256": "267c72d34960b2b4191a359bbd4d8c298dc62846c22ab8bf3aaac2990f028e53"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgnp_85gofer.t",
+              "lineSha256": "2776eb834bdd6333d62ff9e2fe5b8faf12981feffdf35c68f0bed47d348a7447"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgnp_85gofer.t",
+              "lineSha256": "2c3f0c1b434bf2a83a3b6ed218e58bb1809aaba7eec1536e7da9f6bbecdf64f2"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgnp_85gofer.t",
+              "lineSha256": "2c828802c2501434af11940d21f46f662ed52325aa998587eac1046ae5ba4e44"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgnp_85gofer.t",
+              "lineSha256": "34c80a5dd55cc922e9e3c4c25ad207a114507c7a399678377f30448d202868cf"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgnp_85gofer.t",
+              "lineSha256": "368793ba9ce9f6e0f3005b201759820f09aedbffd11210efced1460f30e9b2e9"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgnp_85gofer.t",
+              "lineSha256": "3ba2ac141e366eb548299698316bf7fa630c79b991d1aa2eb8e5e59ea33b48f2"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgnp_85gofer.t",
+              "lineSha256": "3cb9eeaa2d40604932d3634382867c245f81c3f46d72f15e025280b1795322f3"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgnp_85gofer.t",
+              "lineSha256": "48e536a8a6b246bcdf213d9645934376b7cad426238c2262a0737bb63f00780e"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgnp_85gofer.t",
+              "lineSha256": "4e33defafd6267951612cb6c85296985dd65329f80699f612af81e4bee515111"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgnp_85gofer.t",
+              "lineSha256": "4edcfd2489f0b4d67670049125429e62569b82c942c10931161f7ea962f4f667"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgnp_85gofer.t",
+              "lineSha256": "4f76df22d309973bdd033eb47b131abf2a79572af0930a80f8147b0239487294"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgnp_85gofer.t",
+              "lineSha256": "544ce75ac6849f8454719cf57afc3e3957aec6892fdf5ec4534efb8508e98c31"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgnp_85gofer.t",
+              "lineSha256": "5537febfed77e4989433b7a46480f85998567bd337c078681cb2ed86ce624560"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgnp_85gofer.t",
+              "lineSha256": "598339020afeb6fed596275491acdcbc1ff4c68b00d8ceea5947e62c4a2e9979"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgnp_85gofer.t",
+              "lineSha256": "60211c347010c9080ca0037612e2d35bdb72ef3121fb909ab9859f16a3b81ab0"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgnp_85gofer.t",
+              "lineSha256": "6c28101e58c2da27ecd9180d3d5b8e282187a2755fd1211d7a8e88a19444cbee"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgnp_85gofer.t",
+              "lineSha256": "7dcae71a53a5422937cb7b08bde5d3c0511494b8a22b60d13c12cdd751554279"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgnp_85gofer.t",
+              "lineSha256": "8148b695d7c198075ea88cc1f8d0ee69764014cd2453aaf55cebdf27fc1da3bb"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgnp_85gofer.t",
+              "lineSha256": "8bb96a7ca565f422edd92bac04ee0342b1106fe8e313aae2b610475cff53cd55"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgnp_85gofer.t",
+              "lineSha256": "8be8e19e23bf17f210793448fcce28dea29a7493f2075c285759f8678bf6c4a9"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgnp_85gofer.t",
+              "lineSha256": "9014a45d0bd39612d125abeef8988abb731cadadd8b03391a40f9cc453a0352b"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgnp_85gofer.t",
+              "lineSha256": "90203ea8f8a491c389ea5738152a52c3abcfbd9535f2d5bfe254b5af248d9160"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgnp_85gofer.t",
+              "lineSha256": "9ca2f953930a77d96606fa24fea2cdb64624a165aef386ba7c64c00f3be00b3a"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgnp_85gofer.t",
+              "lineSha256": "a16e806e4da0dfad3fe4a6a02e93e23ca838c75a18bf47a3a407cd7dfe96da5e"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgnp_85gofer.t",
+              "lineSha256": "aa950537dfcb2236a487bb868c4509d639d1f2519fa93b89ee65d5c38da8ab68"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgnp_85gofer.t",
+              "lineSha256": "aeb1ebcb34993a2e862a19bccea33c2bdcf4783c536aefb1ca436c6ab5cd245d"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgnp_85gofer.t",
+              "lineSha256": "b0d7bdde1011d279fd52aa25c135a5c97bf4cf2e9952ac34c900123b77251ac5"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgnp_85gofer.t",
+              "lineSha256": "b23d5c950321143e98ade4dd662b22b1ab145fd03100479ac6a91950d215a48d"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgnp_85gofer.t",
+              "lineSha256": "b7539a7f035332e060a35b48ae0c7f01e4398295c22b6315c1739be5a429dec7"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgnp_85gofer.t",
+              "lineSha256": "b8123e599bf6f0db7ce8b95cfea857354d4f147d09de5d32b364add0f5242597"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgnp_85gofer.t",
+              "lineSha256": "de5896e17c45836dc3187834e2960eca459d5f73420aeec1815fa8133ad16cee"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgnp_85gofer.t",
+              "lineSha256": "ef00f3d1b8d3271dfc33b6b93bb5f9bfb42cc45a76ed3d9f292459c60cac4a18"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgnp_85gofer.t",
+              "lineSha256": "f32ad175aac4188b88477dee5e5374105cfe8b96e002c10ff48c222e939694e0"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgnp_85gofer.t",
+              "lineSha256": "f38d4ffd84eca7bcb3656a2ff40dded59e3ecf2da0b5e45e46ba139cec794c94"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgnp_85gofer.t",
+              "lineSha256": "fd0c71dafedfeef8ad11b472da681039d68ed213d0d238e356a62f6167d8e846"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_01basics.t",
+              "lineSha256": "1127c5413c5cec5e95915e1dcaf4264f32eda82610822ec8907c1f8e3215ff45"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_01basics.t",
+              "lineSha256": "169457b0b628c5230fb1270921c0295d05666dd118886b6614d5e2e3545ec409"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_01basics.t",
+              "lineSha256": "16a1a57004f88fe5ac20452134f22ab89873bb9c658f008de46f955dbcc3e645"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_01basics.t",
+              "lineSha256": "1f4918744805462d801b853a10b716cbf4ed0c094727b40eab64b7c4b31ed32b"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_01basics.t",
+              "lineSha256": "3fa9d9710704457bebe10b04d9d3e5e762605fdc8caf1cb7fa1890e6b6342165"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_01basics.t",
+              "lineSha256": "ec5eaa388fd40c29b941ee8c5c3325662eea3343d1ef18b19a56c2e2a0998158"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_02dbidrv.t",
+              "lineSha256": "00879d9f5db7523f38e75c096cdb255b57eabdaab1dbd21172128bc0681adfac"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_02dbidrv.t",
+              "lineSha256": "2da6708d28273bedd67a2e04cb15b77202696541d083600e916e3a20e891324a"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_02dbidrv.t",
+              "lineSha256": "3af4b944810a9e06cc3289ecb155aaa82638d294c277b1725d3c6e7d65242af8"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_02dbidrv.t",
+              "lineSha256": "5f232f3ea2b8adc4434411af0c5019430babeff77fe3d9d3bed381f991eb2ee1"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_02dbidrv.t",
+              "lineSha256": "86d97a6571b19ebafe9b873ed6de46e2e0e060757d63a65df8deb995b1401cba"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_02dbidrv.t",
+              "lineSha256": "8b2e2b7535c12dc47d26324886ac11409b6d6f658d8e6f6406dadae704c0a7e8"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_02dbidrv.t",
+              "lineSha256": "8b7a965ebddbacab3317e31929fa8443802c5115700df15dcb3d6e1cdd57c926"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_02dbidrv.t",
+              "lineSha256": "b09e74c88e23fe9c25eb71eb401e6643a54fece6b888b05024adba840ac66d50"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_02dbidrv.t",
+              "lineSha256": "c45c84bc51107e430d57bac52908a6c36c9d97ab5c7eb09593d4d0be6a5fb0bf"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_02dbidrv.t",
+              "lineSha256": "fba63f4e83d6419680a5f24ac4cd2e61b4b7ab1b57157b9e0a2cf939075f98f0"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_02dbidrv.t",
+              "lineSha256": "fca0f18c0a8e2ab1bad867f87f13952b1062028f22d213b34c77d4180a6b2b90"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_03handle.t",
+              "lineSha256": "00b524c945f1bd8492eb1a404fe27967615746371caa7e745f7a57b400e94fe3"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_03handle.t",
+              "lineSha256": "017f1369e8404dd2b4daebe6017bfeb95b467b3b4eb3152bb8ad737bd108520c"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_03handle.t",
+              "lineSha256": "09657731e3a15a52612d814fa32294b7f6c594c68a2834ad0f49aa7600fa1a88"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_03handle.t",
+              "lineSha256": "098ca7709daa39fe02f660b53259d99c5674361e669e8dc3de306e3b5e4e0e30"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_03handle.t",
+              "lineSha256": "101490c5f25d05c72cf3116ee75399670a94187ff253bb392b19e5e2503c2bfb"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_03handle.t",
+              "lineSha256": "1159009ed32ecb177cf330f3610652707de19ad9ab2d66087668288504ca5cba"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_03handle.t",
+              "lineSha256": "12342c4e2b630f959d1d25ba2de338b7d907a6247491bfbc55757aa9018561d1"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_03handle.t",
+              "lineSha256": "1564602c5f98dd3b33b39a35e29de47f764ba32912dae673cdaf87d891dea224"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_03handle.t",
+              "lineSha256": "1b16b35dd5be3be38612a73d607cdb0482dde93cc167927563e54f8e1328e722"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_03handle.t",
+              "lineSha256": "1cd87f42a6d4171342ac1822780647b35042d14fe8927e62445cc52a06d89f34"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_03handle.t",
+              "lineSha256": "1fd0ef8b5d03da19070c60aaf0281c20a09ed4f174cba222080c085a6ef97296"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_03handle.t",
+              "lineSha256": "220cf09dd659243e8bec068b417b724bb0472c9d7f99a5de8771b726111f5103"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_03handle.t",
+              "lineSha256": "22d536a6655aeb60b8b31159ed0e7b5831d4c7b968b127f5b00bce673b600bdd"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_03handle.t",
+              "lineSha256": "291919a600dce3f1c59aa2be73dfda342469ff6dc8c8b15f80938922c96a0ff6"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_03handle.t",
+              "lineSha256": "2957dcf156b5c59c28b9c75e709c116d27a168847784fece4175b39aff00a915"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_03handle.t",
+              "lineSha256": "2d22c4bf6e71d8a8c7ee1df103aa911e95b9ab87c6d17d33af7895b0bb8108e6"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_03handle.t",
+              "lineSha256": "2df2905e6ff56ab2cf5f07ff92b6d7c37dd9878aec0fab145d8734c5d6ea262a"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_03handle.t",
+              "lineSha256": "322918e6fb57706652dc28a00f7702498cadc7d6a2ebedf0d7e952436f56a476"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_03handle.t",
+              "lineSha256": "355fc3203ad4149f82be078a486e8bfbe7a5ac3370d40b3e3389c40756358515"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_03handle.t",
+              "lineSha256": "36f09e99bbcc6f2111405a036b21f83b3868479ef42a239e4e00dbe2441ef41e"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_03handle.t",
+              "lineSha256": "3881372cbc971e6909fcbd21abbf11363078e0df9cd84d9e8ce89ab2f9b9d523"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_03handle.t",
+              "lineSha256": "3a40b2e469f78e3e282c8671532e47da828ed5cc66adb9ed192aaa76b1c6b8d4"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_03handle.t",
+              "lineSha256": "3dd326dc88d799187aacc1bc0c23572ce7d50b551efbbbdfa21edc3fd8706ac7"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_03handle.t",
+              "lineSha256": "4d05a5c1df425221e60241685b4701b9c05bff4441dbef7687e6606e33863336"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_03handle.t",
+              "lineSha256": "4d6c04632f83fbf052c247acca719a04fcc2ebd6a07a6e1cf4a3a3d0e77265f0"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_03handle.t",
+              "lineSha256": "4fb6312d4e6fad8efc0ddd65ca82a57ad7731f314de6a8a87e48ba0f4cb6fec6"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_03handle.t",
+              "lineSha256": "56c0500753245650496021dc34119bf1371aa2671e6722bb895b051c7fec828a"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_03handle.t",
+              "lineSha256": "5c434c33c1c37dc7eee505a6c6c88e7fdc7fc82923b746f2fbde217668e489cf"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_03handle.t",
+              "lineSha256": "60f2ce0cdf87698f344dd5f2882639b4cbe3fa835ae6b0389b3f5f3fde6079b5"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_03handle.t",
+              "lineSha256": "66efe3f5b21ab22f05e6f84c0d81c474e35e92172aa773e9e18b8bcf69e23cbb"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_03handle.t",
+              "lineSha256": "66fb415f980187cc2ec3999dbad517a8b8ff37108e80e264f54fd52216fda838"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_03handle.t",
+              "lineSha256": "6b4d93f2d54b224f5c4c036abf415fb118b640cfeb95b11f383ce85ea607d166"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_03handle.t",
+              "lineSha256": "6e6a6c35a6d6357d7f125a56bbe68ae08855cb6204dfbb0849f7c9111bf79063"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_03handle.t",
+              "lineSha256": "71e15af93c7f4936ba2d2f47871324aaf34a7e2d65ac65d75993148850f0fe24"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_03handle.t",
+              "lineSha256": "76308c8aa3387da1baea9ca143dabf1f2fe306d696ed2d5909347460d2bcac4a"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_03handle.t",
+              "lineSha256": "7a5e3d8261316422de2295194b9a0e203bf854bc3a41e07986ddd1a0ac3f7f6c"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_03handle.t",
+              "lineSha256": "7c591ec4d70cbf16210806959eb7168a1d00f89dae8074f06ffd0c2d921b19f8"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_03handle.t",
+              "lineSha256": "7c88628f9b7636a91a77bb706a4d5e5e067880e889b11d8baf90a84edb10af58"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_03handle.t",
+              "lineSha256": "7f337af8c82466e8cf116e92b0c3b44548ebbf61dc79c8ee39537cee3bf04142"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_03handle.t",
+              "lineSha256": "85716e3cfe903b1d91f42bd87e1ab75edd5ba8389c0d2739e0071204f439b6fa"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_03handle.t",
+              "lineSha256": "8ecbe2cc1656865d5fb77a5ce3b8e7561bd12f2496d9cbd1d53371d1ed1c0665"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_03handle.t",
+              "lineSha256": "915a0b991559537bb744b90eba9c28cbe24dabf29173f9aebc67f4ec5aff5c80"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_03handle.t",
+              "lineSha256": "91e62ca32674d040bcf6f9a052e9549be75f1debffc1cfead58d0fd5306199e1"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_03handle.t",
+              "lineSha256": "92958b9ad1759f904ce068fc3d7af3816b8c783c9d79ccf4e4e30c28b42eb25c"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_03handle.t",
+              "lineSha256": "94f8c445becbd42488346cbc7d81d7d387959b57b924f60e41e24b97396d43a7"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_03handle.t",
+              "lineSha256": "97bc5a37a0b2920604d6fc69cd3446db37efdeab4bc62f0606542b771803f5be"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_03handle.t",
+              "lineSha256": "988a848bb826a991fe58ff740aa9a57928c955273daf0db9d5ffdc25c02f3614"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_03handle.t",
+              "lineSha256": "98b970bd6b074ab7fcabc84db325958a82a769fb28ee3a5a66892b7ea6b655cf"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_03handle.t",
+              "lineSha256": "9c037b4756fc9400b012db9972bcdba3b10118030275c81ce20dacbb8f10d85e"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_03handle.t",
+              "lineSha256": "9d62f733aada7e8a5daaaf7b62599682d58b5bff3a9ad38ad372b9dc3b51e19e"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_03handle.t",
+              "lineSha256": "9ec102f7b913571c7e5a50f673dd81547fbb708354bd4f096af4d1a6ba900793"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_03handle.t",
+              "lineSha256": "9f960a2194d87b5112b8498a7c3f9499b8651e4ed77d158d9b43c613871d5c88"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_03handle.t",
+              "lineSha256": "9ff1526ca4af3105ffc1bcac777a8dcb3da1c142f9c2d1c267346f85197efb1f"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_03handle.t",
+              "lineSha256": "a51979121cb35d461138b1af45402c1007069144b88f12b2cb8e369f71d1f8a1"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_03handle.t",
+              "lineSha256": "a71de955d8fbc1341f2ce2474da71ce8c98336944aa95cccdf085dd60012b32e"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_03handle.t",
+              "lineSha256": "ac0ea159384d92b3441e9147000eb2c1c7b157c6b0a4662d1f53702d3818c03a"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_03handle.t",
+              "lineSha256": "ae723dfe67c029dfa0f7b1c0472dcfa70314bb4b0e55f74313d7268d0a5bc2c5"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_03handle.t",
+              "lineSha256": "af03567d5a24d4b5ac40cef81688f856f6d2515314103b6b922893ece7062cf2"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_03handle.t",
+              "lineSha256": "b0c39d06743bf3ce13bf55e2b30cdbef0a4c8f3547336bac3b56ad40ee30835e"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_03handle.t",
+              "lineSha256": "b121934b227ae255d0ff77519671f4f5d234d8a1f0e8a532b4d5bb4c6f42e5d1"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_03handle.t",
+              "lineSha256": "b1b71fceb7ca73194f4e54bb01210c35de143c64a11686573afc6bad83415c09"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_03handle.t",
+              "lineSha256": "b2d890fb9a9a3c043b3956621c4330101d59b42210292d9dfd7366f486dc53f5"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_03handle.t",
+              "lineSha256": "b921633278f4158629b2f20b14be08e0bd0ccacf57345b4ce271baafbec0ad54"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_03handle.t",
+              "lineSha256": "bff1bad9089d32d832de94d7529a0a06fa02d6b8f4087c278eefc61053d3eccb"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_03handle.t",
+              "lineSha256": "c2c673f69bd8768b51d08ffae60aa58d319aed384d2e2bd6401715f309c54aa7"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_03handle.t",
+              "lineSha256": "c4252c2ff09c13d711c22cb6370de7e18cbc8455b53c6963cb5cf0cab8b915a5"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_03handle.t",
+              "lineSha256": "c5a408e580fcbb1d6018ab3cbaeeb11b784e38ff0a81994bf2750cb8b264fe49"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_03handle.t",
+              "lineSha256": "ca54fb99b8929ae00a2c14919fb0b6c2711028a3c027ff8e52047e99da15b5c5"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_03handle.t",
+              "lineSha256": "cea7d4623cf29b0a01a897ff91232ca846ba400a6975e6f747b817541bb8623f"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_03handle.t",
+              "lineSha256": "d62a5f753f61de0b89dfa5aaa0067225ab160b2cdb69abcbf5b5f970b20e0228"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_03handle.t",
+              "lineSha256": "d8397a6875272061a548a05ef53434c35b0939fe05172eebc0e64dc8dc33e491"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_03handle.t",
+              "lineSha256": "dba8495b097e6f964fc89b677830539fbdb098a2c20f888fe123bcc9f8194550"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_03handle.t",
+              "lineSha256": "f6711ba04a23605cf52524db9297d00149b709d13b2c6739af77dbac63acd25d"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_03handle.t",
+              "lineSha256": "fbbe9a3e3f2d0a3d845a12e88ff6320f40235ae9de648a8cc8595bc8df0f8292"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_03handle.t",
+              "lineSha256": "fc36aaea485547c861765ba0f81ffc3577b73b47d46c9be06d21fd3f0f89df9c"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_03handle.t",
+              "lineSha256": "fd1d899a0ee839cddbcd496b2d7cf9ce61eff0b20e4443bba4d2dc69706cfd48"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_06attrs.t",
+              "lineSha256": "083ddbd97ceeec439805912efa52ccb716e3f7d97cfd89dcc8851a8908e0ae2c"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_06attrs.t",
+              "lineSha256": "1c720f069e5c18b7b3bea1a917b5262a90affb8ab9673e675c629aede5b4350a"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_06attrs.t",
+              "lineSha256": "3f69f390aa1a1edf5805f57abcd8d5d85e91240ee7707ae51dd39e600296f489"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_06attrs.t",
+              "lineSha256": "42f2de0180a29a6916b046510095f36921f09c3ea5d58de5e8c7c5e6fb018f77"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_06attrs.t",
+              "lineSha256": "603f25cfcc5acbbe3fb4f3b897d7fd54796c62ffd914b4ad271de5612a858db2"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_06attrs.t",
+              "lineSha256": "6a53bd1ffa5de911ddee400367241b213ca7d65663921e238c27deb42ad1fa50"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_06attrs.t",
+              "lineSha256": "7a663c7a458b4f7e268d5768d5bec08a1c787db0e35c788eb1692a9a13fc77cf"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_06attrs.t",
+              "lineSha256": "7b41288d385c322e5105a69c2dde9db6c8e9fe36acb4ce82da18cfea868026cf"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_06attrs.t",
+              "lineSha256": "8d6ad2d375d89747a3c8f1868e4e123fa2d70649dbab5b1a82d3061074d31e8f"
+            },
+            {
+              "class": "file-skip",
+              "count": 1,
+              "file": "t/zvxgp_07kids.t",
+              "lineSha256": "494ef0d53aa69cf9d40629849353387759d5d3f0b57e1a6b8c5c846f8677aab5"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_08keeperr.t",
+              "lineSha256": "3833f85b8674c851d518f3926ecbf5891959224e8d35e183833f64dcbc54d02d"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_08keeperr.t",
+              "lineSha256": "f882fc09bc50367a64c7ea78cf17806d2640d4cb6155208282e1085867506f42"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_10examp.t",
+              "lineSha256": "3883f64629fe4b05275bbc1a958bc49831f93fe927f8c3b6e4504adea40153f5"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_10examp.t",
+              "lineSha256": "589dd8f38baf65013c685a3e20a6c71926da8b97ba3dc3937c67668c2e243315"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_10examp.t",
+              "lineSha256": "a5573d2f6fecaecbf8baac7804ac461f9a64e38b76edb3c6d50fb54374b83ddd"
+            },
+            {
+              "class": "todo",
+              "count": 1,
+              "file": "t/zvxgp_10examp.t",
+              "lineSha256": "026acdcaf550c23fc173574dead92fd820eee9beeb8c8087ad8bcf17c633c16b"
+            },
+            {
+              "class": "todo",
+              "count": 1,
+              "file": "t/zvxgp_10examp.t",
+              "lineSha256": "2a073149ba820ea654972e49d94a0c0cae017156678dc0caf557c3ccaf234049"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_12quote.t",
+              "lineSha256": "11d51748be160f609745704440e3b47a63d88ae32d2e005af82e142f40511142"
+            },
+            {
+              "class": "file-skip",
+              "count": 1,
+              "file": "t/zvxgp_13taint.t",
+              "lineSha256": "15ebe3284baf63ae1be66eec9ca69bab04f8f89952565e49a8949122b8a19e5a"
+            },
+            {
+              "class": "file-skip",
+              "count": 1,
+              "file": "t/zvxgp_40profile.t",
+              "lineSha256": "66d04b3bd9bc3d90f1de388ee1406f0db5b8898de7eaa982b4aaef48b1da2968"
+            },
+            {
+              "class": "file-skip",
+              "count": 1,
+              "file": "t/zvxgp_41prof_dump.t",
+              "lineSha256": "8d08210a44dfa3b270dc139521cc9a6026f33d4505bc854bfef5f8728d683cd6"
+            },
+            {
+              "class": "file-skip",
+              "count": 1,
+              "file": "t/zvxgp_42prof_data.t",
+              "lineSha256": "f052e5a55f5fe99594543e3c9d5f5d6ec22b3ca4cfb1bed6062e017e38356380"
+            },
+            {
+              "class": "file-skip",
+              "count": 1,
+              "file": "t/zvxgp_43prof_env.t",
+              "lineSha256": "b1e3ce85a99650cdfe8b77404cb478a77e16a8a80263dbe99effe94a7b1c5844"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_48dbi_dbd_sqlengine.t",
+              "lineSha256": "1deedefa1b4a88fd3c4fc32b98a0343698f3de1d52fe2f517cd4f9f870f19f9b"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_48dbi_dbd_sqlengine.t",
+              "lineSha256": "1f7541f8d50a7be8df0c899fb95d61a58cc5b9d626fe10244115d3e39771fd63"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_48dbi_dbd_sqlengine.t",
+              "lineSha256": "ba4197cd2e657ed360dae38e81fa8c76914fde1a71db908fe4be4c397b8dc3b9"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_48dbi_dbd_sqlengine.t",
+              "lineSha256": "d4bae8816df4f5803209665e1007ec5154859d4ba9a2f9d5313ad3ed5108f6e4"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_48dbi_dbd_sqlengine.t",
+              "lineSha256": "ebf22f342a5281a23e0581c14f5ca71d3ca4443f963a380cb07968eff48f4669"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_49dbd_file.t",
+              "lineSha256": "3aa78c47a58e935d6b1988694ccc999dfee9290412a0c9c3c055ac42b1f51ba2"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_49dbd_file.t",
+              "lineSha256": "438f18e647ad5684f952a2c3b6909f5c0c86d8b88e699c52c88e1eb7e77609dc"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_49dbd_file.t",
+              "lineSha256": "47b7e1f39ecd28453cebb5d14f9cf3d9aeb6c5cab3896496485912320b2f52dd"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_49dbd_file.t",
+              "lineSha256": "6ff65593d4d56b681867ca2491e4c097dd04c899b83d4af0e7220949428e807e"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_49dbd_file.t",
+              "lineSha256": "7f0cbf01695c7d8d0419181dc0a9bc61c0ffa94ad11c632bc9d2e45664281fdd"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_49dbd_file.t",
+              "lineSha256": "8a1c3fd82d753ce7b8e239d3a9927f4181261745d4435823089829c799097b25"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_49dbd_file.t",
+              "lineSha256": "91bc759734c87cea05ae3e97601bb2a78020131bb4d84216e553e0f56ce0b707"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_49dbd_file.t",
+              "lineSha256": "9637c069bfe923b998f5351a0f222962c58d612ff198d65e38f09d4ad4d2f3f2"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_49dbd_file.t",
+              "lineSha256": "a12842360836e961977f6ee2fb31f9380677cf1e5cf6b206fa740f1db2c7b552"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_49dbd_file.t",
+              "lineSha256": "d14ead60ff5c32a267fb878924617ed8cd3c631269f99dfd8b5795464e4bd66a"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_49dbd_file.t",
+              "lineSha256": "e47b1dc4ab678f41487724e63e37e0d403c01ec2f6350856ced3a1f047fba0bf"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_50dbm_simple.t",
+              "lineSha256": "25c15b9181ca34e9dcaf5380d53ae7288242b3c52f23c8b8b6bcd9fc2fc19bca"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_50dbm_simple.t",
+              "lineSha256": "f91f2b2248184513531b5f58abd9d6f621879d6fa12a32122537122f47c11d8f"
+            },
+            {
+              "class": "todo",
+              "count": 1,
+              "file": "t/zvxgp_50dbm_simple.t",
+              "lineSha256": "07cbcfe9a7e41899f3ff7d0e01e358ddd66d8985bfc1a35f5923251b07c9d233"
+            },
+            {
+              "class": "todo",
+              "count": 1,
+              "file": "t/zvxgp_50dbm_simple.t",
+              "lineSha256": "6896b92280696de4764d114ff6e7d9996fdffef0ad0ab70c26f58be56ee70cf7"
+            },
+            {
+              "class": "todo",
+              "count": 1,
+              "file": "t/zvxgp_50dbm_simple.t",
+              "lineSha256": "8ddc065d6e8c03c788efda13b5d515866e2a678ccf5ea1bf98ff6d2d0dd6ceb8"
+            },
+            {
+              "class": "todo",
+              "count": 1,
+              "file": "t/zvxgp_50dbm_simple.t",
+              "lineSha256": "fc83953512f3527485e7bf26fed00af734e3898d4e42d99966ccd69469fc144e"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_51dbm_file.t",
+              "lineSha256": "dbf56afd078b61cc2f2370ad68b82fb9bb91f90a72f9cc8cb2dee113a83d1086"
+            },
+            {
+              "class": "file-skip",
+              "count": 1,
+              "file": "t/zvxgp_52dbm_complex.t",
+              "lineSha256": "d075409545e1e225e77e7807e80e9e3e2a212f8f8f59f1ba63dbd85b401bc99a"
+            },
+            {
+              "class": "file-skip",
+              "count": 1,
+              "file": "t/zvxgp_53sqlengine_adv.t",
+              "lineSha256": "0a6be973a90711577d80edc1fcc67bf9419c1604373fe36a0e13f5ea0b94430a"
+            },
+            {
+              "class": "file-skip",
+              "count": 1,
+              "file": "t/zvxgp_54_dbd_mem.t",
+              "lineSha256": "f1ab3861fdb21c537dec5d09d99975ed21d14d9bfea3cf137ed992fa5fc568e4"
+            },
+            {
+              "class": "file-skip",
+              "count": 1,
+              "file": "t/zvxgp_60preparse.t",
+              "lineSha256": "da21e9904de2bf7726aeaf94e915ed5fa31dd73726c24757e07c17288e8df812"
+            },
+            {
+              "class": "file-skip",
+              "count": 1,
+              "file": "t/zvxgp_65transact.t",
+              "lineSha256": "dcfde52718e51b2373eb69a27bd425164109c4e9cba478ab5a20eef98dbfa1c6"
+            },
+            {
+              "class": "file-skip",
+              "count": 1,
+              "file": "t/zvxgp_70callbacks.t",
+              "lineSha256": "e84091705dc9333db4cb58cd89106fd6a04ebde37550eccd84d0e308d9d17c23"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_72childhandles.t",
+              "lineSha256": "3787dd15b1b3e6593eb6e86787c0846a3ddff744ef67a837d574611397e7f929"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_72childhandles.t",
+              "lineSha256": "e0a5130ac459511565e253367338b2cd765806b5419b0e252a290c2bcbf46b1a"
+            },
+            {
+              "class": "skipped",
+              "count": 1,
+              "file": "t/zvxgp_80proxy.t",
+              "lineSha256": "856aaf61619cad2c68ca62c5f4378b8c1eb03bf2ff03a9e673b2b696d1433f2a"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_85gofer.t",
+              "lineSha256": "04a81ef8bac1e0833ddb0ccdd58a835358610438ccffba7f7a13155e3513c8e1"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_85gofer.t",
+              "lineSha256": "089e2b987a1b16adc3210630e196f5a71aa686a86818d0236d0db5b2671572a2"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_85gofer.t",
+              "lineSha256": "0ab8731194b43b76c116f3ba39d1b6423646dc581273d71a35a695e7d79af2ae"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_85gofer.t",
+              "lineSha256": "0c082ec5b19bd959aa905413b57adc5aa3b2fbe5f2b2dd2cfc1c2db71da713f0"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_85gofer.t",
+              "lineSha256": "164e0722137fef0b043081f5fb77021053b39c2e07b441f076c0c88882094ef0"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_85gofer.t",
+              "lineSha256": "1842cc9a0c4150a0718ac4ccd518c9c0c63168136cd804f7b554e1ac1905157b"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_85gofer.t",
+              "lineSha256": "1a7d65762e320aa5c3f9277b68e5d78159048554f5001d9f69b804d6fc15a779"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_85gofer.t",
+              "lineSha256": "1d8b66aa9ad83331b3984222639749cc3470320d24f0b38b074e91369e6136f3"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_85gofer.t",
+              "lineSha256": "242042e7463d90a8091b83bcf233d9b100a012b89ecd6daaedc75bc69a55d235"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_85gofer.t",
+              "lineSha256": "267c72d34960b2b4191a359bbd4d8c298dc62846c22ab8bf3aaac2990f028e53"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_85gofer.t",
+              "lineSha256": "2776eb834bdd6333d62ff9e2fe5b8faf12981feffdf35c68f0bed47d348a7447"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_85gofer.t",
+              "lineSha256": "2c3f0c1b434bf2a83a3b6ed218e58bb1809aaba7eec1536e7da9f6bbecdf64f2"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_85gofer.t",
+              "lineSha256": "2c828802c2501434af11940d21f46f662ed52325aa998587eac1046ae5ba4e44"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_85gofer.t",
+              "lineSha256": "34c80a5dd55cc922e9e3c4c25ad207a114507c7a399678377f30448d202868cf"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_85gofer.t",
+              "lineSha256": "368793ba9ce9f6e0f3005b201759820f09aedbffd11210efced1460f30e9b2e9"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_85gofer.t",
+              "lineSha256": "3ba2ac141e366eb548299698316bf7fa630c79b991d1aa2eb8e5e59ea33b48f2"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_85gofer.t",
+              "lineSha256": "3cb9eeaa2d40604932d3634382867c245f81c3f46d72f15e025280b1795322f3"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_85gofer.t",
+              "lineSha256": "48e536a8a6b246bcdf213d9645934376b7cad426238c2262a0737bb63f00780e"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_85gofer.t",
+              "lineSha256": "4e33defafd6267951612cb6c85296985dd65329f80699f612af81e4bee515111"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_85gofer.t",
+              "lineSha256": "4edcfd2489f0b4d67670049125429e62569b82c942c10931161f7ea962f4f667"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_85gofer.t",
+              "lineSha256": "4f76df22d309973bdd033eb47b131abf2a79572af0930a80f8147b0239487294"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_85gofer.t",
+              "lineSha256": "544ce75ac6849f8454719cf57afc3e3957aec6892fdf5ec4534efb8508e98c31"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_85gofer.t",
+              "lineSha256": "5537febfed77e4989433b7a46480f85998567bd337c078681cb2ed86ce624560"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_85gofer.t",
+              "lineSha256": "598339020afeb6fed596275491acdcbc1ff4c68b00d8ceea5947e62c4a2e9979"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_85gofer.t",
+              "lineSha256": "60211c347010c9080ca0037612e2d35bdb72ef3121fb909ab9859f16a3b81ab0"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_85gofer.t",
+              "lineSha256": "6c28101e58c2da27ecd9180d3d5b8e282187a2755fd1211d7a8e88a19444cbee"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_85gofer.t",
+              "lineSha256": "7dcae71a53a5422937cb7b08bde5d3c0511494b8a22b60d13c12cdd751554279"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_85gofer.t",
+              "lineSha256": "8148b695d7c198075ea88cc1f8d0ee69764014cd2453aaf55cebdf27fc1da3bb"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_85gofer.t",
+              "lineSha256": "8bb96a7ca565f422edd92bac04ee0342b1106fe8e313aae2b610475cff53cd55"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_85gofer.t",
+              "lineSha256": "8be8e19e23bf17f210793448fcce28dea29a7493f2075c285759f8678bf6c4a9"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_85gofer.t",
+              "lineSha256": "9014a45d0bd39612d125abeef8988abb731cadadd8b03391a40f9cc453a0352b"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_85gofer.t",
+              "lineSha256": "90203ea8f8a491c389ea5738152a52c3abcfbd9535f2d5bfe254b5af248d9160"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_85gofer.t",
+              "lineSha256": "9ca2f953930a77d96606fa24fea2cdb64624a165aef386ba7c64c00f3be00b3a"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_85gofer.t",
+              "lineSha256": "a16e806e4da0dfad3fe4a6a02e93e23ca838c75a18bf47a3a407cd7dfe96da5e"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_85gofer.t",
+              "lineSha256": "aa950537dfcb2236a487bb868c4509d639d1f2519fa93b89ee65d5c38da8ab68"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_85gofer.t",
+              "lineSha256": "aeb1ebcb34993a2e862a19bccea33c2bdcf4783c536aefb1ca436c6ab5cd245d"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_85gofer.t",
+              "lineSha256": "b0d7bdde1011d279fd52aa25c135a5c97bf4cf2e9952ac34c900123b77251ac5"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_85gofer.t",
+              "lineSha256": "b23d5c950321143e98ade4dd662b22b1ab145fd03100479ac6a91950d215a48d"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_85gofer.t",
+              "lineSha256": "b7539a7f035332e060a35b48ae0c7f01e4398295c22b6315c1739be5a429dec7"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_85gofer.t",
+              "lineSha256": "b8123e599bf6f0db7ce8b95cfea857354d4f147d09de5d32b364add0f5242597"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_85gofer.t",
+              "lineSha256": "de5896e17c45836dc3187834e2960eca459d5f73420aeec1815fa8133ad16cee"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_85gofer.t",
+              "lineSha256": "ef00f3d1b8d3271dfc33b6b93bb5f9bfb42cc45a76ed3d9f292459c60cac4a18"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_85gofer.t",
+              "lineSha256": "f32ad175aac4188b88477dee5e5374105cfe8b96e002c10ff48c222e939694e0"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_85gofer.t",
+              "lineSha256": "f38d4ffd84eca7bcb3656a2ff40dded59e3ecf2da0b5e45e46ba139cec794c94"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxgp_85gofer.t",
+              "lineSha256": "fd0c71dafedfeef8ad11b472da681039d68ed213d0d238e356a62f6167d8e846"
+            },
+            {
+              "class": "file-skip",
+              "count": 1,
+              "file": "t/zvxgp_86gofer_fail.t",
+              "lineSha256": "e2212804fa7eb4e4f64c8719ae0eda748bd8aa6395f43460afdc7751c65f16d7"
+            },
+            {
+              "class": "file-skip",
+              "count": 1,
+              "file": "t/zvxgp_87gofer_cache.t",
+              "lineSha256": "9d0268d8a6269715ca3bb670f9d93f53da976076e35e14809bbfd07d45faf5e6"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxnp_48dbi_dbd_sqlengine.t",
+              "lineSha256": "1deedefa1b4a88fd3c4fc32b98a0343698f3de1d52fe2f517cd4f9f870f19f9b"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxnp_48dbi_dbd_sqlengine.t",
+              "lineSha256": "1f7541f8d50a7be8df0c899fb95d61a58cc5b9d626fe10244115d3e39771fd63"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxnp_48dbi_dbd_sqlengine.t",
+              "lineSha256": "ba4197cd2e657ed360dae38e81fa8c76914fde1a71db908fe4be4c397b8dc3b9"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxnp_48dbi_dbd_sqlengine.t",
+              "lineSha256": "d4bae8816df4f5803209665e1007ec5154859d4ba9a2f9d5313ad3ed5108f6e4"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxnp_48dbi_dbd_sqlengine.t",
+              "lineSha256": "ebf22f342a5281a23e0581c14f5ca71d3ca4443f963a380cb07968eff48f4669"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxnp_51dbm_file.t",
+              "lineSha256": "ae3554ea0fb49b0a13b397f94419f8a9dadee7b8f3aca2d3b508bdec893de610"
+            },
+            {
+              "class": "file-skip",
+              "count": 1,
+              "file": "t/zvxnp_52dbm_complex.t",
+              "lineSha256": "09a54e2d3deae74a684ce1930d8c5d64afcf890d5d5fe6a050b01b658bec2952"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxnp_85gofer.t",
+              "lineSha256": "04a81ef8bac1e0833ddb0ccdd58a835358610438ccffba7f7a13155e3513c8e1"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxnp_85gofer.t",
+              "lineSha256": "089e2b987a1b16adc3210630e196f5a71aa686a86818d0236d0db5b2671572a2"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxnp_85gofer.t",
+              "lineSha256": "164e0722137fef0b043081f5fb77021053b39c2e07b441f076c0c88882094ef0"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxnp_85gofer.t",
+              "lineSha256": "1d8b66aa9ad83331b3984222639749cc3470320d24f0b38b074e91369e6136f3"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxnp_85gofer.t",
+              "lineSha256": "2776eb834bdd6333d62ff9e2fe5b8faf12981feffdf35c68f0bed47d348a7447"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxnp_85gofer.t",
+              "lineSha256": "2c3f0c1b434bf2a83a3b6ed218e58bb1809aaba7eec1536e7da9f6bbecdf64f2"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxnp_85gofer.t",
+              "lineSha256": "2c828802c2501434af11940d21f46f662ed52325aa998587eac1046ae5ba4e44"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxnp_85gofer.t",
+              "lineSha256": "4e33defafd6267951612cb6c85296985dd65329f80699f612af81e4bee515111"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxnp_85gofer.t",
+              "lineSha256": "4f76df22d309973bdd033eb47b131abf2a79572af0930a80f8147b0239487294"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxnp_85gofer.t",
+              "lineSha256": "544ce75ac6849f8454719cf57afc3e3957aec6892fdf5ec4534efb8508e98c31"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxnp_85gofer.t",
+              "lineSha256": "5537febfed77e4989433b7a46480f85998567bd337c078681cb2ed86ce624560"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxnp_85gofer.t",
+              "lineSha256": "8be8e19e23bf17f210793448fcce28dea29a7493f2075c285759f8678bf6c4a9"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxnp_85gofer.t",
+              "lineSha256": "9ca2f953930a77d96606fa24fea2cdb64624a165aef386ba7c64c00f3be00b3a"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxnp_85gofer.t",
+              "lineSha256": "a16e806e4da0dfad3fe4a6a02e93e23ca838c75a18bf47a3a407cd7dfe96da5e"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxnp_85gofer.t",
+              "lineSha256": "b0d7bdde1011d279fd52aa25c135a5c97bf4cf2e9952ac34c900123b77251ac5"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxnp_85gofer.t",
+              "lineSha256": "b7539a7f035332e060a35b48ae0c7f01e4398295c22b6315c1739be5a429dec7"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxnp_85gofer.t",
+              "lineSha256": "de5896e17c45836dc3187834e2960eca459d5f73420aeec1815fa8133ad16cee"
+            },
+            {
+              "class": "skip",
+              "count": 1,
+              "file": "t/zvxnp_85gofer.t",
+              "lineSha256": "f38d4ffd84eca7bcb3656a2ff40dded59e3ecf2da0b5e45e46ba139cec794c94"
+            }
+          ],
+          "files": {
+            "t/01basics.t": {
+              "result": "ok",
+              "tests": 130
+            },
+            "t/02dbidrv.t": {
+              "result": "ok",
+              "tests": 54
+            },
+            "t/03handle.t": {
+              "result": "ok",
+              "tests": 137
+            },
+            "t/04mods.t": {
+              "result": "ok",
+              "tests": 12
+            },
+            "t/05concathash.t": {
+              "result": "ok",
+              "tests": 41
+            },
+            "t/06attrs.t": {
+              "result": "ok",
+              "tests": 166
+            },
+            "t/07kids.t": {
+              "result": "ok",
+              "tests": 20
+            },
+            "t/08keeperr.t": {
+              "result": "ok",
+              "tests": 91
+            },
+            "t/09trace.t": {
+              "result": "ok",
+              "tests": 99
+            },
+            "t/10examp.t": {
+              "result": "ok",
+              "tests": 242
+            },
+            "t/11fetch.t": {
+              "result": "ok",
+              "tests": 24
+            },
+            "t/12quote.t": {
+              "result": "ok",
+              "tests": 10
+            },
+            "t/13taint.t": {
+              "result": "ok",
+              "tests": 36
+            },
+            "t/14utf8.t": {
+              "result": "ok",
+              "tests": 16
+            },
+            "t/15array.t": {
+              "result": "ok",
+              "tests": 55
+            },
+            "t/16destroy.t": {
+              "result": "ok",
+              "tests": 20
+            },
+            "t/17handle_error.t": {
+              "result": "ok",
+              "tests": 84
+            },
+            "t/19fhtrace.t": {
+              "result": "ok",
+              "tests": 27
+            },
+            "t/20meta.t": {
+              "result": "ok",
+              "tests": 8
+            },
+            "t/30subclass.t": {
+              "result": "ok",
+              "tests": 43
+            },
+            "t/31methcache.t": {
+              "result": "ok",
+              "tests": 49
+            },
+            "t/35thrclone.t": {
+              "result": "ok",
+              "tests": 20
+            },
+            "t/40profile.t": {
+              "result": "ok",
+              "tests": 60
+            },
+            "t/41prof_dump.t": {
+              "result": "ok",
+              "tests": 15
+            },
+            "t/42prof_data.t": {
+              "result": "ok",
+              "tests": 31
+            },
+            "t/43prof_env.t": {
+              "result": "ok",
+              "tests": 11
+            },
+            "t/48dbi_dbd_sqlengine.t": {
+              "result": "ok",
+              "tests": 22
+            },
+            "t/49dbd_file.t": {
+              "result": "ok",
+              "tests": 65
+            },
+            "t/50dbm_simple.t": {
+              "result": "ok",
+              "tests": 57
+            },
+            "t/51dbm_file.t": {
+              "result": "ok",
+              "tests": 33
+            },
+            "t/52dbm_complex.t": {
+              "result": "skipped",
+              "tests": 0
+            },
+            "t/53sqlengine_adv.t": {
+              "result": "ok",
+              "tests": 1
+            },
+            "t/54_dbd_mem.t": {
+              "result": "ok",
+              "tests": 11
+            },
+            "t/60preparse.t": {
+              "result": "ok",
+              "tests": 39
+            },
+            "t/65transact.t": {
+              "result": "ok",
+              "tests": 10
+            },
+            "t/70callbacks.t": {
+              "result": "ok",
+              "tests": 80
+            },
+            "t/72childhandles.t": {
+              "result": "ok",
+              "tests": 16
+            },
+            "t/73cachedkids.t": {
+              "result": "ok",
+              "tests": 11
+            },
+            "t/80proxy.t": {
+              "result": "ok",
+              "tests": 1
+            },
+            "t/85gofer.t": {
+              "result": "ok",
+              "tests": 234
+            },
+            "t/86gofer_fail.t": {
+              "result": "ok",
+              "tests": 25
+            },
+            "t/87gofer_cache.t": {
+              "result": "ok",
+              "tests": 47
+            },
+            "t/90sql_type_cast.t": {
+              "result": "ok",
+              "tests": 20
+            },
+            "t/91_store_warning.t": {
+              "result": "ok",
+              "tests": 3
+            },
+            "t/pod-coverage.t": {
+              "result": "skipped",
+              "tests": 0
+            },
+            "t/pod.t": {
+              "result": "ok",
+              "tests": 57
+            },
+            "t/zvg_01basics.t": {
+              "result": "ok",
+              "tests": 130
+            },
+            "t/zvg_02dbidrv.t": {
+              "result": "ok",
+              "tests": 54
+            },
+            "t/zvg_03handle.t": {
+              "result": "ok",
+              "tests": 137
+            },
+            "t/zvg_04mods.t": {
+              "result": "ok",
+              "tests": 12
+            },
+            "t/zvg_05concathash.t": {
+              "result": "ok",
+              "tests": 41
+            },
+            "t/zvg_06attrs.t": {
+              "result": "ok",
+              "tests": 154
+            },
+            "t/zvg_07kids.t": {
+              "result": "ok",
+              "tests": 20
+            },
+            "t/zvg_08keeperr.t": {
+              "result": "ok",
+              "tests": 91
+            },
+            "t/zvg_09trace.t": {
+              "result": "ok",
+              "tests": 99
+            },
+            "t/zvg_10examp.t": {
+              "result": "ok",
+              "tests": 242
+            },
+            "t/zvg_11fetch.t": {
+              "result": "ok",
+              "tests": 24
+            },
+            "t/zvg_12quote.t": {
+              "result": "ok",
+              "tests": 10
+            },
+            "t/zvg_13taint.t": {
+              "result": "skipped",
+              "tests": 0
+            },
+            "t/zvg_14utf8.t": {
+              "result": "ok",
+              "tests": 16
+            },
+            "t/zvg_15array.t": {
+              "result": "ok",
+              "tests": 55
+            },
+            "t/zvg_16destroy.t": {
+              "result": "ok",
+              "tests": 20
+            },
+            "t/zvg_17handle_error.t": {
+              "result": "ok",
+              "tests": 84
+            },
+            "t/zvg_19fhtrace.t": {
+              "result": "ok",
+              "tests": 27
+            },
+            "t/zvg_20meta.t": {
+              "result": "ok",
+              "tests": 8
+            },
+            "t/zvg_30subclass.t": {
+              "result": "ok",
+              "tests": 43
+            },
+            "t/zvg_31methcache.t": {
+              "result": "ok",
+              "tests": 49
+            },
+            "t/zvg_35thrclone.t": {
+              "result": "ok",
+              "tests": 20
+            },
+            "t/zvg_40profile.t": {
+              "result": "ok",
+              "tests": 60
+            },
+            "t/zvg_41prof_dump.t": {
+              "result": "ok",
+              "tests": 15
+            },
+            "t/zvg_42prof_data.t": {
+              "result": "ok",
+              "tests": 31
+            },
+            "t/zvg_43prof_env.t": {
+              "result": "ok",
+              "tests": 11
+            },
+            "t/zvg_48dbi_dbd_sqlengine.t": {
+              "result": "ok",
+              "tests": 22
+            },
+            "t/zvg_49dbd_file.t": {
+              "result": "ok",
+              "tests": 65
+            },
+            "t/zvg_50dbm_simple.t": {
+              "result": "ok",
+              "tests": 57
+            },
+            "t/zvg_51dbm_file.t": {
+              "result": "ok",
+              "tests": 9
+            },
+            "t/zvg_52dbm_complex.t": {
+              "result": "skipped",
+              "tests": 0
+            },
+            "t/zvg_53sqlengine_adv.t": {
+              "result": "skipped",
+              "tests": 0
+            },
+            "t/zvg_54_dbd_mem.t": {
+              "result": "skipped",
+              "tests": 0
+            },
+            "t/zvg_60preparse.t": {
+              "result": "ok",
+              "tests": 39
+            },
+            "t/zvg_65transact.t": {
+              "result": "skipped",
+              "tests": 0
+            },
+            "t/zvg_70callbacks.t": {
+              "result": "ok",
+              "tests": 80
+            },
+            "t/zvg_72childhandles.t": {
+              "result": "ok",
+              "tests": 16
+            },
+            "t/zvg_73cachedkids.t": {
+              "result": "ok",
+              "tests": 11
+            },
+            "t/zvg_80proxy.t": {
+              "result": "ok",
+              "tests": 1
+            },
+            "t/zvg_85gofer.t": {
+              "result": "ok",
+              "tests": 234
+            },
+            "t/zvg_86gofer_fail.t": {
+              "result": "skipped",
+              "tests": 0
+            },
+            "t/zvg_87gofer_cache.t": {
+              "result": "skipped",
+              "tests": 0
+            },
+            "t/zvg_90sql_type_cast.t": {
+              "result": "ok",
+              "tests": 20
+            },
+            "t/zvg_91_store_warning.t": {
+              "result": "ok",
+              "tests": 3
+            },
+            "t/zvn_48dbi_dbd_sqlengine.t": {
+              "result": "ok",
+              "tests": 22
+            },
+            "t/zvn_49dbd_file.t": {
+              "result": "ok",
+              "tests": 65
+            },
+            "t/zvn_50dbm_simple.t": {
+              "result": "ok",
+              "tests": 57
+            },
+            "t/zvn_51dbm_file.t": {
+              "result": "ok",
+              "tests": 33
+            },
+            "t/zvn_52dbm_complex.t": {
+              "result": "skipped",
+              "tests": 0
+            },
+            "t/zvn_85gofer.t": {
+              "result": "ok",
+              "tests": 234
+            },
+            "t/zvp_01basics.t": {
+              "result": "ok",
+              "tests": 130
+            },
+            "t/zvp_02dbidrv.t": {
+              "result": "ok",
+              "tests": 54
+            },
+            "t/zvp_03handle.t": {
+              "result": "ok",
+              "tests": 137
+            },
+            "t/zvp_04mods.t": {
+              "result": "ok",
+              "tests": 12
+            },
+            "t/zvp_05concathash.t": {
+              "result": "ok",
+              "tests": 41
+            },
+            "t/zvp_06attrs.t": {
+              "result": "ok",
+              "tests": 166
+            },
+            "t/zvp_07kids.t": {
+              "result": "skipped",
+              "tests": 0
+            },
+            "t/zvp_08keeperr.t": {
+              "result": "ok",
+              "tests": 91
+            },
+            "t/zvp_09trace.t": {
+              "result": "ok",
+              "tests": 99
+            },
+            "t/zvp_10examp.t": {
+              "result": "ok",
+              "tests": 242
+            },
+            "t/zvp_11fetch.t": {
+              "result": "ok",
+              "tests": 24
+            },
+            "t/zvp_12quote.t": {
+              "result": "ok",
+              "tests": 10
+            },
+            "t/zvp_13taint.t": {
+              "result": "skipped",
+              "tests": 0
+            },
+            "t/zvp_14utf8.t": {
+              "result": "ok",
+              "tests": 16
+            },
+            "t/zvp_15array.t": {
+              "result": "ok",
+              "tests": 55
+            },
+            "t/zvp_16destroy.t": {
+              "result": "ok",
+              "tests": 20
+            },
+            "t/zvp_17handle_error.t": {
+              "result": "ok",
+              "tests": 84
+            },
+            "t/zvp_19fhtrace.t": {
+              "result": "ok",
+              "tests": 27
+            },
+            "t/zvp_20meta.t": {
+              "result": "ok",
+              "tests": 8
+            },
+            "t/zvp_30subclass.t": {
+              "result": "ok",
+              "tests": 43
+            },
+            "t/zvp_31methcache.t": {
+              "result": "ok",
+              "tests": 49
+            },
+            "t/zvp_35thrclone.t": {
+              "result": "ok",
+              "tests": 20
+            },
+            "t/zvp_40profile.t": {
+              "result": "skipped",
+              "tests": 0
+            },
+            "t/zvp_41prof_dump.t": {
+              "result": "skipped",
+              "tests": 0
+            },
+            "t/zvp_42prof_data.t": {
+              "result": "skipped",
+              "tests": 0
+            },
+            "t/zvp_43prof_env.t": {
+              "result": "skipped",
+              "tests": 0
+            },
+            "t/zvp_48dbi_dbd_sqlengine.t": {
+              "result": "ok",
+              "tests": 22
+            },
+            "t/zvp_49dbd_file.t": {
+              "result": "ok",
+              "tests": 65
+            },
+            "t/zvp_50dbm_simple.t": {
+              "result": "ok",
+              "tests": 57
+            },
+            "t/zvp_51dbm_file.t": {
+              "result": "ok",
+              "tests": 33
+            },
+            "t/zvp_52dbm_complex.t": {
+              "result": "skipped",
+              "tests": 0
+            },
+            "t/zvp_53sqlengine_adv.t": {
+              "result": "ok",
+              "tests": 1
+            },
+            "t/zvp_54_dbd_mem.t": {
+              "result": "ok",
+              "tests": 11
+            },
+            "t/zvp_60preparse.t": {
+              "result": "skipped",
+              "tests": 0
+            },
+            "t/zvp_65transact.t": {
+              "result": "ok",
+              "tests": 10
+            },
+            "t/zvp_70callbacks.t": {
+              "result": "skipped",
+              "tests": 0
+            },
+            "t/zvp_72childhandles.t": {
+              "result": "ok",
+              "tests": 16
+            },
+            "t/zvp_73cachedkids.t": {
+              "result": "ok",
+              "tests": 11
+            },
+            "t/zvp_80proxy.t": {
+              "result": "ok",
+              "tests": 1
+            },
+            "t/zvp_85gofer.t": {
+              "result": "ok",
+              "tests": 234
+            },
+            "t/zvp_86gofer_fail.t": {
+              "result": "skipped",
+              "tests": 0
+            },
+            "t/zvp_87gofer_cache.t": {
+              "result": "ok",
+              "tests": 47
+            },
+            "t/zvp_90sql_type_cast.t": {
+              "result": "ok",
+              "tests": 14
+            },
+            "t/zvp_91_store_warning.t": {
+              "result": "ok",
+              "tests": 3
+            },
+            "t/zvxgn_48dbi_dbd_sqlengine.t": {
+              "result": "ok",
+              "tests": 22
+            },
+            "t/zvxgn_49dbd_file.t": {
+              "result": "ok",
+              "tests": 65
+            },
+            "t/zvxgn_50dbm_simple.t": {
+              "result": "ok",
+              "tests": 57
+            },
+            "t/zvxgn_51dbm_file.t": {
+              "result": "ok",
+              "tests": 9
+            },
+            "t/zvxgn_52dbm_complex.t": {
+              "result": "skipped",
+              "tests": 0
+            },
+            "t/zvxgn_85gofer.t": {
+              "result": "ok",
+              "tests": 234
+            },
+            "t/zvxgnp_48dbi_dbd_sqlengine.t": {
+              "result": "ok",
+              "tests": 22
+            },
+            "t/zvxgnp_49dbd_file.t": {
+              "result": "ok",
+              "tests": 65
+            },
+            "t/zvxgnp_50dbm_simple.t": {
+              "result": "ok",
+              "tests": 57
+            },
+            "t/zvxgnp_51dbm_file.t": {
+              "result": "ok",
+              "tests": 9
+            },
+            "t/zvxgnp_52dbm_complex.t": {
+              "result": "skipped",
+              "tests": 0
+            },
+            "t/zvxgnp_85gofer.t": {
+              "result": "ok",
+              "tests": 234
+            },
+            "t/zvxgp_01basics.t": {
+              "result": "ok",
+              "tests": 130
+            },
+            "t/zvxgp_02dbidrv.t": {
+              "result": "ok",
+              "tests": 54
+            },
+            "t/zvxgp_03handle.t": {
+              "result": "ok",
+              "tests": 137
+            },
+            "t/zvxgp_04mods.t": {
+              "result": "ok",
+              "tests": 12
+            },
+            "t/zvxgp_05concathash.t": {
+              "result": "ok",
+              "tests": 41
+            },
+            "t/zvxgp_06attrs.t": {
+              "result": "ok",
+              "tests": 154
+            },
+            "t/zvxgp_07kids.t": {
+              "result": "skipped",
+              "tests": 0
+            },
+            "t/zvxgp_08keeperr.t": {
+              "result": "ok",
+              "tests": 91
+            },
+            "t/zvxgp_09trace.t": {
+              "result": "ok",
+              "tests": 99
+            },
+            "t/zvxgp_10examp.t": {
+              "result": "ok",
+              "tests": 242
+            },
+            "t/zvxgp_11fetch.t": {
+              "result": "ok",
+              "tests": 24
+            },
+            "t/zvxgp_12quote.t": {
+              "result": "ok",
+              "tests": 10
+            },
+            "t/zvxgp_13taint.t": {
+              "result": "skipped",
+              "tests": 0
+            },
+            "t/zvxgp_14utf8.t": {
+              "result": "ok",
+              "tests": 16
+            },
+            "t/zvxgp_15array.t": {
+              "result": "ok",
+              "tests": 55
+            },
+            "t/zvxgp_16destroy.t": {
+              "result": "ok",
+              "tests": 20
+            },
+            "t/zvxgp_17handle_error.t": {
+              "result": "ok",
+              "tests": 84
+            },
+            "t/zvxgp_19fhtrace.t": {
+              "result": "ok",
+              "tests": 27
+            },
+            "t/zvxgp_20meta.t": {
+              "result": "ok",
+              "tests": 8
+            },
+            "t/zvxgp_30subclass.t": {
+              "result": "ok",
+              "tests": 43
+            },
+            "t/zvxgp_31methcache.t": {
+              "result": "ok",
+              "tests": 49
+            },
+            "t/zvxgp_35thrclone.t": {
+              "result": "ok",
+              "tests": 20
+            },
+            "t/zvxgp_40profile.t": {
+              "result": "skipped",
+              "tests": 0
+            },
+            "t/zvxgp_41prof_dump.t": {
+              "result": "skipped",
+              "tests": 0
+            },
+            "t/zvxgp_42prof_data.t": {
+              "result": "skipped",
+              "tests": 0
+            },
+            "t/zvxgp_43prof_env.t": {
+              "result": "skipped",
+              "tests": 0
+            },
+            "t/zvxgp_48dbi_dbd_sqlengine.t": {
+              "result": "ok",
+              "tests": 22
+            },
+            "t/zvxgp_49dbd_file.t": {
+              "result": "ok",
+              "tests": 65
+            },
+            "t/zvxgp_50dbm_simple.t": {
+              "result": "ok",
+              "tests": 57
+            },
+            "t/zvxgp_51dbm_file.t": {
+              "result": "ok",
+              "tests": 9
+            },
+            "t/zvxgp_52dbm_complex.t": {
+              "result": "skipped",
+              "tests": 0
+            },
+            "t/zvxgp_53sqlengine_adv.t": {
+              "result": "skipped",
+              "tests": 0
+            },
+            "t/zvxgp_54_dbd_mem.t": {
+              "result": "skipped",
+              "tests": 0
+            },
+            "t/zvxgp_60preparse.t": {
+              "result": "skipped",
+              "tests": 0
+            },
+            "t/zvxgp_65transact.t": {
+              "result": "skipped",
+              "tests": 0
+            },
+            "t/zvxgp_70callbacks.t": {
+              "result": "skipped",
+              "tests": 0
+            },
+            "t/zvxgp_72childhandles.t": {
+              "result": "ok",
+              "tests": 16
+            },
+            "t/zvxgp_73cachedkids.t": {
+              "result": "ok",
+              "tests": 11
+            },
+            "t/zvxgp_80proxy.t": {
+              "result": "ok",
+              "tests": 1
+            },
+            "t/zvxgp_85gofer.t": {
+              "result": "ok",
+              "tests": 234
+            },
+            "t/zvxgp_86gofer_fail.t": {
+              "result": "skipped",
+              "tests": 0
+            },
+            "t/zvxgp_87gofer_cache.t": {
+              "result": "skipped",
+              "tests": 0
+            },
+            "t/zvxgp_90sql_type_cast.t": {
+              "result": "ok",
+              "tests": 14
+            },
+            "t/zvxgp_91_store_warning.t": {
+              "result": "ok",
+              "tests": 3
+            },
+            "t/zvxnp_48dbi_dbd_sqlengine.t": {
+              "result": "ok",
+              "tests": 22
+            },
+            "t/zvxnp_49dbd_file.t": {
+              "result": "ok",
+              "tests": 65
+            },
+            "t/zvxnp_50dbm_simple.t": {
+              "result": "ok",
+              "tests": 57
+            },
+            "t/zvxnp_51dbm_file.t": {
+              "result": "ok",
+              "tests": 33
+            },
+            "t/zvxnp_52dbm_complex.t": {
+              "result": "skipped",
+              "tests": 0
+            },
+            "t/zvxnp_85gofer.t": {
+              "result": "ok",
+              "tests": 234
+            }
+          }
+        }
+      ]
+    },
+    "inventorySha256": "5c5c1de9764ce2824f4396a79fef6a5284ee0f97ec85e691052cd2f5289c647e",
+    "preparedBy": "marktopper",
+    "reason": "The unpatched baseline reproduces all 672 stock exceptions. Gofer, AutoProxy, PurePerl and Nano variants skip unsupported features. Other skips depend on optional SQL::Statement or DBIx::ContextualFetch modules, developer test settings, the Math::BigInt guard or the distributor's syslogd exclusion. Upstream marks rt66127 and proxy row counts as TODO. The recipe separately requires 16 core test files without skips, installed DBM operations and ABI, ExampleP and profiling checks. These checks do not cover every omitted feature. Restrict this request to the exact baseline inventory and inputs.",
+    "review": "",
+    "reviewed": "",
+    "reviewedBy": "",
+    "schemaVersion": 1
+  }
+]
