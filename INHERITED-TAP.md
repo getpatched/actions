@@ -6,13 +6,26 @@ changes anything. This policy lets a reviewer accept exactly those inherited exc
 for one candidate build. The reviewer compares them with a stock control build of the
 same distributor source that ran with the same toolchain and test dependencies.
 [`scripts/inherited_tap.py`](scripts/inherited_tap.py) implements the policy.
-[`scripts/inherited-tap.json`](scripts/inherited-tap.json) holds the trusted records.
-That file ships as `[]`, so nothing is granted by default.
+Records live in the package repository in `ci/<target-id>/inherited-tap.json`.
+Use a JSON array, normally one record for the current candidate. An absent file or an
+empty list grants nothing. Keep private control bundles out of Git.
 
 ## Trust boundary
 
-* Records come only from `scripts/inherited-tap.json` in the pinned Actions revision.
-  Recipes, issues, build logs and artifacts cannot supply, extend or select records.
+* Pinned Actions reads the target's regular file and validates each matching record.
+  It queries the public GitHub API outside the container without credentials. A
+  missing review, rate limit or unavailable API blocks acceptance. Local stock
+  capture skips this lookup and cannot issue package evidence.
+* Use a package PR from the same repository to main. The preparer must be its author.
+  Before merge, only that PR's current head can use the record. After merge the
+  same record can be reused for identical inputs. The changed file must match
+  byte for byte, including all records. Keep it within the first 100 changed files,
+  below 100 reviews and at most 4 MiB. Replace superseded records together.
+* The named independent human must have GitHub OWNER or MEMBER association and
+  an effective APPROVED review of the final head before merge. Reapprove after
+  changes. Rerun Package CI after review. Reviewing the PR does not trigger a
+  new build by itself. GitHub verifies account activity. Maintainers still verify
+  the person's independence and stock evidence.
 * A record opts in only the build whose `source`, `targetId` and `candidateVersion` it
   names. Every other field of `context` must then match the measured build inputs
   exactly, or the build fails. Those fields are `architecture`, `baselineVersion`,
@@ -85,7 +98,7 @@ For an opted-in build, the inventory decides every line in the four forms above.
               "platformCommit": "<commit>", "patchSetSha256": "<sha256>",
               "buildUser": "root", "testDependencies": ["<package>"]},
   "reason": "Why each inherited exception is acceptable and what covers it instead",
-  "review": "https://github.com/getpatched/actions/pull/<n>",
+  "review": "https://github.com/getpatched/packaging-<source>/pull/<n>",
   "preparedBy": "<login>", "reviewedBy": "<different login>",
   "reviewed": "YYYY-MM-DD", "expires": "YYYY-MM-DD",
   "controlLogSha256": "<sha256 of the raw stock log>",
@@ -94,7 +107,7 @@ For an opted-in build, the inventory decides every line in the four forms above.
 }
 ```
 
-`review` is the Actions PR that adds the record. `reviewed` must not be in the future.
+`review` is the package PR that adds the record. `reviewed` must not be in the future.
 `expires` must not have passed and is at most 90 days after `reviewed`. The inventory
 lists every file of each stock run with its result and result count. It also lists every
 exception with its count. It must contain at least one exception and must match
@@ -137,7 +150,7 @@ private channel. Do not commit logs or secrets. A missing bundle, failed control
 incomplete plan or ambiguous comparison blocks the request.
 
 Fill in `reason` and `preparedBy` in the generated object. Add it to the policy list
-in a dedicated draft Actions PR. Set `review` to that PR URL. Identify the input
+in the target file on the package PR. Set `review` to that PR URL. Identify the input
 commits and candidate run, explain the upstream reason for each exception and
 its alternative coverage. Empty review fields keep this record invalid.
 
@@ -157,12 +170,12 @@ Names in JSON alone cannot prove approval.
 3. After the comparison, record the independent reviewer's login in `reviewedBy`,
    today's date in `reviewed`, and an expiry at most 90 days later. The reviewer
    checks the final PR head against the **original** stock directory with
-   `rtk proxy python3 tooling/scripts/inherited_tap.py verify stock --policy review/scripts/inherited-tap.json`
+   `rtk proxy python3 tooling/scripts/inherited_tap.py verify stock --policy review/ci/$TARGET/inherited-tap.json`
    where `review` is a clean checkout of that PR head. This final check requires
    complete review fields, exact inputs, the original raw hash and inventory.
 4. Require the independent reviewer's approval of that exact head on GitHub before
-   merging. Recheck after changes. Pin the reviewed Actions revision in the recipe
-   and rerun full Package CI. A control build can never substitute for those checks.
+   merging. Recheck after changes. Use a reviewed Actions pin supporting local records and
+   require full Package CI before merge. A control build can never substitute for those checks.
 
 ## Refresh and audit
 

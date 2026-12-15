@@ -171,10 +171,10 @@ the upstream reason for the skip.
 
 Some native verbose Perl Test::Harness suites inherit upstream skips, `# skipped`
 lines, file-level skips or `# TODO` failures in every build. For these, an
-independently reviewed record in `scripts/inherited-tap.json` can accept exactly the
+independently reviewed record in the package’s `ci/<target-id>/inherited-tap.json` can accept exactly the
 exceptions from a stock control build. That build must use the same source
-descriptor, toolchain inventory and test dependencies. The file ships empty. Recipes
-cannot opt in. New, changed, missing or duplicated exceptions still fail. See
+descriptor, toolchain inventory and test dependencies. The default is denial. GitHub must confirm independent
+approval of the package PR head and the exact changed file. New, changed, missing or duplicated exceptions still fail. See
 [INHERITED-TAP.md](INHERITED-TAP.md) for the record format, the
 `scripts/inherited_tap.py` review helper and the review procedure.
 

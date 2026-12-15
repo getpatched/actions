@@ -65,7 +65,7 @@ def record(lines=None, **change):
     inventory = derive(log() if lines is None else lines)
     return dict(schemaVersion=1, context=context(INPUTS, DEPENDENCIES),
                 reason="Upstream skips and TODO tests inherited unchanged from the stock build",
-                review="https://github.com/getpatched/actions/pull/7", preparedBy="preparer-a",
+                review="https://github.com/getpatched/packaging-sample/pull/7", preparedBy="preparer-a",
                 reviewedBy="reviewer-b", reviewed=TODAY.isoformat(),
                 expires=(TODAY + timedelta(days=30)).isoformat(), controlLogSha256="c" * 64,
                 inventory=inventory, inventorySha256=fingerprint(inventory)) | change
@@ -107,7 +107,7 @@ class TestInheritedTap(unittest.TestCase):
             tap = result["inheritedTap"]
             self.assertEqual(tap["accepted"], skips)
             self.assertEqual((tap["preparedBy"], tap["reviewedBy"], tap["review"], tap["controlLogSha256"]),
-                             ("preparer-a", "reviewer-b", "https://github.com/getpatched/actions/pull/7", "c" * 64))
+                             ("preparer-a", "reviewer-b", "https://github.com/getpatched/packaging-sample/pull/7", "c" * 64))
             self.assertEqual(tap["inventorySha256"], record()["inventorySha256"])
             self.assertEqual(tap["recordSha256"], fingerprint(record()))
             json.dumps(result)
@@ -252,7 +252,7 @@ class TestInheritedTap(unittest.TestCase):
     def test_record_needs_independent_bounded_review(self):
         for change in ({"reason": " "}, {"review": "https://github.com/getpatched/actions/issues/7"},
                        {"review": "https://github.com/other/actions/pull/7"},
-                       {"review": "https://github.com/getpatched/actions/pull/7#review"},
+                       {"review": "https://github.com/getpatched/packaging-sample/pull/7#review"},
                        {"reviewedBy": "preparer-a"}, {"reviewedBy": "PREPARER-A"}, {"reviewedBy": ""},
                        {"preparedBy": "bot[bot]"}, {"reviewed": (TODAY + timedelta(days=1)).isoformat()},
                        {"expires": (TODAY - timedelta(days=1)).isoformat()},
