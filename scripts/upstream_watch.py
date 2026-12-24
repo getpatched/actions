@@ -30,9 +30,14 @@ FEEDS = {
 
 
 def read(url):
+    # Shared runners exhaust GitHub's anonymous limit. Pass the token through
+    # stdin so it stays off the command line, and only to GitHub's API.
+    token = os.environ.get("GH_TOKEN") if url.startswith("https://api.github.com/") else None
     return json.loads(subprocess.check_output([
         "curl", "-q", "--fail", "--silent", "--show-error", "--proto", "=https",
-        "--max-filesize", "1048576", "--max-time", "25", "--retry", "2", url], timeout=85))
+        "--max-filesize", "1048576", "--max-time", "25", "--retry", "2",
+        *(["--header", "@-"] if token else []), url],
+        input=f"Authorization: Bearer {token}\n".encode() if token else b"", timeout=85))
 
 
 def revision(name, doc):
