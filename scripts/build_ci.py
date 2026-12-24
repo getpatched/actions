@@ -5,6 +5,7 @@ import base64
 from email.parser import Parser
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import shutil
@@ -218,6 +219,12 @@ def prepare_source_repository(container, repository, originals, source_assets, p
     return source_directory
 
 
+def prepare_reports(reports):
+    """Create reports with the caller's umask, then let the unprivileged build user read mounted inputs."""
+    reports.mkdir(parents=True, exist_ok=True)
+    os.umask(0o022)
+
+
 def main():
     package_review.take_token()
     parser = argparse.ArgumentParser(description=__doc__)
@@ -233,7 +240,7 @@ def main():
     reports = args.reports.resolve()
     if args.stock_tap_control and (reports.exists() or args.compare_profile is not None or args.paired_scan):
         parser.error("Stock TAP requires a new report directory and no comparison or scan flags")
-    reports.mkdir(parents=True, exist_ok=True)
+    prepare_reports(reports)
     policy = json.loads(args.policy.read_text())
     sys.path.insert(0, str(platform / "scripts"))
     from build_environment import offline_resolver_config, runner_ca_bundle
@@ -449,10 +456,8 @@ def main():
             build_index_cache = build_fallback / "index-cache"
             if build_index_cache.is_dir():
                 shutil.copytree(build_index_cache, install_fallback / "index-cache", dirs_exist_ok=True)
-                for filename in ("verified-index-urls", "verified-index-mapping.tsv"):
-                    source = build_fallback / filename
-                    if source.is_file():
-                        shutil.copyfile(source, install_fallback / filename)
+                shutil.copyfile(build_fallback / "verified-index-mapping.tsv",
+                                install_fallback / "verified-index-mapping.tsv")
             for binary in binaries:
                 version = policy["version"].split(":")[-1]
                 for arch in (profile["architecture"], "all"):

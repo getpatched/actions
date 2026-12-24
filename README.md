@@ -35,7 +35,8 @@ from Canonical's Ubuntu archive endpoints. The recovery path verifies the
 configured snapshot timestamp, the Ubuntu archive signature on `InRelease`, the
 `Packages` index SHA256 and size recorded by that signed Release, and the
 selected package's SHA256 and size from that verified index. Only then is the
-archive copied into APT's package cache. Index/signature failures, unsupported
+archive copied into APT's package cache. A failed `Packages` index follows the
+same checks and is seeded with its signed `InRelease` before APT updates again. Index/signature failures, unsupported
 hosts, unavailable objects, and any digest or size mismatch stop the build.
 
 The optional `apt-fallback.json` job artifact records each recovered package,

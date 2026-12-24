@@ -34,13 +34,16 @@ MAX_INDEX_BYTES = 64 * 1024 * 1024
 MAX_PACKAGE_BYTES = 512 * 1024 * 1024
 MAX_TOTAL_BYTES = 2 * 1024 * 1024 * 1024
 TRANSIENT_HTTP_STATUS = {408, 425, 429, 500, 502, 503, 504}
-FAILED_FETCH = re.compile(r"https://snapshot\.ubuntu\.com/[^\s'\"]+?\.deb")
-FAILED_INDEX_FETCH = re.compile(
-    r"https://snapshot\.ubuntu\.com/[^\s'\"]+/dists/[^\s'\"]+/Packages(?:\.(?:xz|gz))?"
+FAILED_FETCH = re.compile(
+    r"Failed to fetch (?P<url>https://snapshot\.ubuntu\.com/[^\s'\"]+)[ \t]+(?P<reason>.*)", re.IGNORECASE
 )
+PACKAGE_URL = re.compile(r"https://[^\s]+\.deb")
+INDEX_URL = re.compile(r"https://[^\s]+/dists/[^\s]+/Packages(?:\.(?:xz|gz))?")
+# APT names the archive root here and prints the file URL only when it reports "Failed to fetch".
 APT_PACKAGE_ERROR = re.compile(
-    r"Err:\d+\s+(https://snapshot\.ubuntu\.com/[^\s'\"]+?\.deb)\s+"
-    r"(?P<suite>[a-z0-9][a-z0-9-]*)/(?P<component>[a-z0-9][a-z0-9-]*)\s+"
+    r"Err:\d+[ \t]+https://snapshot\.ubuntu\.com/\S+[ \t]+"
+    r"(?P<suite>[a-z0-9][a-z0-9-]*)/(?P<component>[a-z0-9][a-z0-9-]*)[ \t]+\S+[ \t]+"
+    r"(?P<package>\S+)[ \t]+(?P<architecture>\S+)[ \t]+(?P<version>\S+)"
 )
 TRANSIENT_ERROR = re.compile(
     r"\b5\d\d\b|timed?\s*out|could not connect|connection (?:reset|refused|failed)|"
@@ -49,44 +52,41 @@ TRANSIENT_ERROR = re.compile(
 )
 
 
+def _transient_failures(output, pattern):
+    """Return exact Snapshot URLs whose own reported failure is transient."""
+    urls = set()
+    for match in FAILED_FETCH.finditer(output):
+        url, parsed = match["url"], urlsplit(match["url"])
+        if (pattern.fullmatch(url) and TRANSIENT_ERROR.search(match["reason"])
+                and parsed.hostname == SNAPSHOT_HOST
+                and not parsed.username and not parsed.password
+                and not parsed.query and not parsed.fragment):
+            urls.add(url)
+    return sorted(urls)
+
+
 def failed_snapshot_fetches(output):
     """Return only Ubuntu Snapshot .deb URLs on explicit transient fetch failures."""
-    urls = set()
-    for line in output.splitlines():
-        if "failed to fetch" not in line.lower() or not TRANSIENT_ERROR.search(line):
-            continue
-        for match in FAILED_FETCH.findall(line):
-            parsed = urlsplit(match)
-            if (parsed.scheme == "https" and parsed.hostname == SNAPSHOT_HOST
-                    and not parsed.username and not parsed.password
-                    and not parsed.query and not parsed.fragment):
-                urls.add(match.rstrip(".,);"))
-    return sorted(urls)
+    return _transient_failures(output, PACKAGE_URL)
 
 
 def failed_snapshot_index_hints(output):
     """Map failed package URLs to the exact suite/component APT selected."""
+    selected = {}
+    for match in APT_PACKAGE_ERROR.finditer(output):
+        name = f'{match["package"]}_{match["version"].split(":", 1)[-1]}_{match["architecture"]}.deb'
+        selected.setdefault(name, set()).add((match["suite"], match["component"]))
     hints = {}
-    for line in output.splitlines():
-        match = APT_PACKAGE_ERROR.search(line)
-        if match:
-            hints[match.group(1).rstrip(".,);")] = (match.group("suite"), match.group("component"))
+    for url in failed_snapshot_fetches(output):
+        origins = selected.get(unquote(PurePosixPath(urlsplit(url).path).name), ())
+        if len(origins) == 1:
+            hints[url], = origins
     return hints
 
 
 def failed_snapshot_indexes(output):
     """Return only explicitly failed pinned Snapshot binary Packages indexes."""
-    urls = set()
-    for line in output.splitlines():
-        if "failed to fetch" not in line.lower() or not TRANSIENT_ERROR.search(line):
-            continue
-        for match in FAILED_INDEX_FETCH.findall(line):
-            parsed = urlsplit(match)
-            if (parsed.scheme == "https" and parsed.hostname == SNAPSHOT_HOST
-                    and not parsed.username and not parsed.password
-                    and not parsed.query and not parsed.fragment):
-                urls.add(match.rstrip(".,);"))
-    return sorted(urls)
+    return _transient_failures(output, INDEX_URL)
 
 
 def iter_deb822(text):
@@ -427,7 +427,9 @@ def download_verified_fallbacks(urls, profile, destination, report_path,
             record = _find_signed_package(url, profile, keyring, (index_hints or {}).get(url))
             if total_bytes + record["bytes"] > MAX_TOTAL_BYTES:
                 raise RuntimeError("Ubuntu Snapshot fallback exceeds the configured total size limit")
-        cache_path = destination / PurePosixPath(record["filename"]).name
+        # Pool names omit the epoch. APT looks for its own escaped cache name.
+        cache_path = destination / "{}_{}_{}.deb".format(
+            *(quote(record[field], safe="+~.-") for field in ("package", "version", "architecture"))).replace("%3A", "%3a")
         if cache_path.is_file():
             if (cache_path.stat().st_size != record["bytes"]
                     or hashlib.sha256(cache_path.read_bytes()).hexdigest() != record["sha256"]):
@@ -503,13 +505,12 @@ def recover_verified_snapshot_indexes(urls, profile, destination, report_path,
     report.setdefault("verifiedPackages", [])
     report.setdefault("verifiedIndexes", [])
     known = {item["failedSnapshotIndexUrl"]: item for item in report["verifiedIndexes"]}
-    mappings = {}
-    for url in sorted(set(urls)):
+    requested = sorted(set(urls))
+    for url in requested:
         if url in known:
             record = known[url]
             cached = cache_dir / record["packagesListCacheFilename"]
             if cached.is_file() and hashlib.sha256(cached.read_bytes()).hexdigest() == record["packagesListCacheSha256"]:
-                mappings[url] = record["packagesListCacheFilename"]
                 continue
         snapshot_root, suite, component, architecture, source_uri = _snapshot_index_coordinates(url, profile)
         inrelease_url = f"{snapshot_root}/dists/{suite}/InRelease"
@@ -518,16 +519,18 @@ def recover_verified_snapshot_indexes(urls, profile, destination, report_path,
         contents, digest, size, packages_url, source, relative, compressed = _checked_packages_index(
             snapshot_root, suite, component, architecture, release
         )
-        cache_name = (source_uri.netloc + "_" + unquote(source_uri.path).lstrip("/")
-                      + f"dists_{suite}_{component}_binary-{architecture}_Packages").replace("/", "_")
-        cache_path = cache_dir / cache_name
+        dists = f'{source_uri.netloc}/{unquote(source_uri.path).strip("/")}/dists/{suite}/'
+        cache_name = f"{dists}{component}/binary-{architecture}/Packages".replace("/", "_")
+        inrelease_name = f"{dists}InRelease".replace("/", "_")
         payload = contents.encode("utf-8")
-        cache_path.write_bytes(payload)
-        os.chmod(cache_path, 0o644)
+        for name, data in ((cache_name, payload), (inrelease_name, inrelease)):
+            (cache_dir / name).write_bytes(data)
+            os.chmod(cache_dir / name, 0o644)
         record = {
             "failedSnapshotIndexUrl": url,
             "snapshotInRelease": inrelease_url,
             "snapshotInReleaseSha256": hashlib.sha256(inrelease).hexdigest(),
+            "inReleaseListCacheFilename": inrelease_name,
             "snapshotPackagesIndexUrl": f"{snapshot_root}/dists/{suite}/{relative}",
             "packagesIndex": packages_url,
             "packagesIndexSha256": digest,
@@ -543,23 +546,21 @@ def recover_verified_snapshot_indexes(urls, profile, destination, report_path,
             report["verifiedIndexes"].remove(known[url])
         report["verifiedIndexes"].append(record)
         known[url] = record
-        mappings[url] = cache_name
         report_path.parent.mkdir(parents=True, exist_ok=True)
         report_path.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
-    urls_path = destination / "verified-index-urls"
-    urls_path.write_text("".join(f"{url}\n" for url in sorted(mappings)))
+    # Keep earlier recoveries. Another index can fail on the next attempt.
+    rows = {}
+    for record in report["verifiedIndexes"]:
+        rows[record["failedSnapshotIndexUrl"]] = (
+            record["packagesListCacheFilename"], record["packagesListCacheSha256"])
+        rows[record["snapshotInRelease"]] = (
+            record["inReleaseListCacheFilename"], record["snapshotInReleaseSha256"])
     map_path = destination / "verified-index-mapping.tsv"
-    cache_digests = {
-        item["failedSnapshotIndexUrl"]: item["packagesListCacheSha256"]
-        for item in report["verifiedIndexes"]
-        if item["failedSnapshotIndexUrl"] in mappings
-    }
     map_path.write_text("".join(
-        f"{url}\t{name}\t{cache_digests[url]}\n" for url, name in sorted(mappings.items())
+        f"{url}\t{name}\t{digest}\n" for url, (name, digest) in sorted(rows.items())
     ))
-    os.chmod(urls_path, 0o644)
     os.chmod(map_path, 0o644)
-    return sorted(mappings)
+    return requested
 
 
 def run_docker_build(command, profile, fallback_dir, report_path):

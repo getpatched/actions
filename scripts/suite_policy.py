@@ -281,6 +281,7 @@ class Evidence:
                 identity = digest
             for item in self.approvals:
                 if (identity and self.suite and item.get("suite") == self.suite
+                        and not (self.suite == "native" and self.upstream)
                         and item.get("phase") == self.phase and identity not in self.skips
                         and (item.get("file") == file if file else "file" not in item)
                         and all(item.get(k) == v for k, v in self.identity.items())

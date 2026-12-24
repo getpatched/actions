@@ -137,6 +137,13 @@ class TestPolicy(unittest.TestCase):
             self.assertEqual(bool(evidence.errors), bool(change))
             self.assertEqual(bool(evidence.skips), not change)
 
+        for finished in ("GP-NATIVE-END", "Running upstream suite: native"):
+            evidence = Evidence(POLICY, NATIVE, [record])
+            evidence.observe(finished)
+            evidence.observe(line)
+            self.assertTrue(evidence.errors, finished)
+            self.assertFalse(evidence.skips, finished)
+
         evidence = Evidence(POLICY, NATIVE, [record])
         evidence.observe(line)
         evidence.observe(line)

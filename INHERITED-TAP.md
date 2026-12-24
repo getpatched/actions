@@ -129,11 +129,11 @@ directory. Do not use a candidate build log as the stock control.
 ```sh
 set -eu
 umask 077
-rtk proxy python3 tooling/scripts/recipe_ci.py --platform platform --recipe recipe \
+python3 tooling/scripts/recipe_ci.py --platform platform --recipe recipe \
   --repository "$REPOSITORY" --target "$TARGET" > policy.json
-rtk proxy python3 tooling/scripts/build_ci.py --platform platform --recipe recipe \
+python3 tooling/scripts/build_ci.py --platform platform --recipe recipe \
   --policy policy.json --reports stock --stock-tap-control
-rtk proxy python3 tooling/scripts/inherited_tap.py derive stock > pending.json
+python3 tooling/scripts/inherited_tap.py derive stock > pending.json
 ```
 
 This local command resolves the same descriptor, builder, account and test dependencies
@@ -174,7 +174,7 @@ Names in JSON alone cannot prove approval.
 3. After the comparison, record the independent reviewer's login or agent identifier in `reviewedBy`,
    today's date in `reviewed`, and an expiry at most 90 days later. The reviewer
    checks the final PR head against the **original** stock directory with
-   `rtk proxy python3 tooling/scripts/inherited_tap.py verify stock --policy review/ci/$TARGET/inherited-tap.json`
+   `python3 tooling/scripts/inherited_tap.py verify stock --policy review/ci/$TARGET/inherited-tap.json`
    where `review` is a clean checkout of that PR head. This final check requires
    complete review fields, exact inputs, the original raw hash and inventory.
 4. Require GitHub approval or an operator-attested agent verdict on that head before
@@ -209,11 +209,11 @@ Confirm the live PR still has that head and the operator is the authorized accou
 ```sh
 set -eu
 policy="$RECIPE/ci/$TARGET/inherited-tap.json"
-test "$(rtk proxy git -C "$RECIPE" rev-parse HEAD)" = "$HEAD_SHA"
-test -z "$(rtk proxy git -C "$RECIPE" status --porcelain)"
-rtk proxy python3 tooling/scripts/inherited_tap.py verify stock --policy "$policy"
-description=$(rtk proxy python3 tooling/scripts/package_review.py "$policy" "$REPOSITORY" "$PR" "$HEAD_SHA")
-rtk proxy gh api --method POST "repos/$REPOSITORY/statuses/$HEAD_SHA" \
+test "$(git -C "$RECIPE" rev-parse HEAD)" = "$HEAD_SHA"
+test -z "$(git -C "$RECIPE" status --porcelain)"
+python3 tooling/scripts/inherited_tap.py verify stock --policy "$policy"
+description=$(python3 tooling/scripts/package_review.py "$policy" "$REPOSITORY" "$PR" "$HEAD_SHA")
+gh api --method POST "repos/$REPOSITORY/statuses/$HEAD_SHA" \
   -f state=success -f context="getpatched/tap/$TARGET" -f description="$description"
 ```
 

@@ -73,10 +73,16 @@ case "$APT_BEHAVIOR" in
     exit 0
     ;;
   verified-index-fallback)
-    echo 'Err:1 https://snapshot.ubuntu.com/ubuntu/20261025T000000Z/dists/focal/main/binary-amd64/Packages focal/main amd64 Packages' >&2
-    echo 'E: Failed to fetch https://snapshot.ubuntu.com/ubuntu/20261025T000000Z/dists/focal/main/binary-amd64/Packages 503 Service Unavailable' >&2
-    echo 'E: Some index files failed to download. They have been ignored, or old ones used instead.' >&2
-    exit 100
+    # Real APT names only the archive root on Err lines, and drops every list after a failure.
+    root="$GETPATCHED_APT_LISTS_DIR/snapshot.ubuntu.com_ubuntu_20261025T000000Z_dists_focal"
+    if [ ! -f "${root}_InRelease" ] || [ ! -f "$GETPATCHED_APT_LISTS_DIR/$APT_INDEX_TARGET_FILENAME" ]; then
+      rm -f "$GETPATCHED_APT_LISTS_DIR"/*
+      echo 'Err:2 https://snapshot.ubuntu.com/ubuntu/20261025T000000Z focal/main amd64 Packages' >&2
+      echo '  503  Service Unavailable [IP: 185.125.190.50 443]' >&2
+      echo 'E: Failed to fetch https://snapshot.ubuntu.com/ubuntu/20261025T000000Z/dists/focal/main/binary-amd64/Packages  503  Service Unavailable [IP: 185.125.190.50 443]' >&2
+      echo 'E: Some index files failed to download. They have been ignored, or old ones used instead.' >&2
+      exit 100
+    fi
     ;;
 esac
 exit 0
@@ -121,77 +127,55 @@ exit 0
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual(self.call_count(), 3)
 
-    def test_index_update_uses_only_exact_preverified_snapshot_indexes(self):
-        url = "https://snapshot.ubuntu.com/ubuntu/20261025T000000Z/dists/focal/main/binary-amd64/Packages"
-        filename = "snapshot.ubuntu.com_ubuntu_20261025T000000Z_dists_focal_main_binary-amd64_Packages.lz4"
-        contents = b"Package: verified\nVersion: 1\n\n"
-        digest = hashlib.sha256(contents).hexdigest()
-        cache = self.fallback / "index-cache"
-        cache.mkdir(parents=True)
-        (cache / filename).write_bytes(contents)
-        (self.fallback / "verified-index-urls").write_text(url + "\n")
-        (self.fallback / "verified-index-mapping.tsv").write_text(f"{url}\t{filename}\t{digest}\n")
+    INDEX_URL = "https://snapshot.ubuntu.com/ubuntu/20261025T000000Z/dists/focal/main/binary-amd64/Packages"
+    INRELEASE_NAME = "snapshot.ubuntu.com_ubuntu_20261025T000000Z_dists_focal_InRelease"
+    CONTENTS = b"Package: verified\nVersion: 1\n\n"
 
+    def stage_verified_index(self, tamper=False, name="Packages", url=INDEX_URL):
+        cache = self.fallback / "index-cache"
+        cache.mkdir(parents=True, exist_ok=True)
+        rows = []
+        for source, filename, data in ((url, name, self.CONTENTS),
+                                       ("https://snapshot.ubuntu.com/dists/focal/InRelease", self.INRELEASE_NAME, b"signed")):
+            (cache / Path(filename).name).write_bytes(data + (b"x" if tamper and filename == name else b""))
+            rows.append(f"{source}\t{filename}\t{hashlib.sha256(data).hexdigest()}\n")
+        (self.fallback / "verified-index-mapping.tsv").write_text("".join(rows))
+
+    def test_index_update_seeds_verified_lists_and_lets_apt_finish(self):
+        self.stage_verified_index()
         result = self.run_helper("verified-index-fallback", "getpatched_apt_update")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertEqual(self.call_count(), 2)
-        self.assertEqual((self.lists / filename).read_bytes(), contents)
+        self.assertEqual((self.lists / "snapshot.ubuntu.com_ubuntu_20261025T000000Z_dists_focal_main_binary-amd64_Packages.lz4")
+                         .read_bytes(), self.CONTENTS)
+        self.assertEqual((self.lists / self.INRELEASE_NAME).read_bytes(), b"signed")
         self.assertFalse((self.lists / "stale-index").exists())
-        self.assertIn("verified against the pinned Ubuntu Snapshot InRelease", result.stdout)
+        self.assertIn("Seeded 2 APT list file(s) verified", result.stdout)
 
-    def test_index_update_does_not_accept_a_snapshot_index_without_manifest_entry(self):
-        url = "https://snapshot.ubuntu.com/ubuntu/20261025T000000Z/dists/focal/main/binary-amd64/Packages"
-        filename = "snapshot.ubuntu.com_ubuntu_20261025T000000Z_dists_focal_main_binary-amd64_Packages.lz4"
-        contents = b"Package: verified\nVersion: 1\n\n"
-        digest = hashlib.sha256(contents).hexdigest()
-        cache = self.fallback / "index-cache"
-        cache.mkdir(parents=True)
-        (cache / filename).write_bytes(contents)
-        (self.fallback / "verified-index-urls").write_text("https://snapshot.ubuntu.com/other/index\n")
-        (self.fallback / "verified-index-mapping.tsv").write_text(f"{url}\t{filename}\t{digest}\n")
-
+    def test_index_failure_without_a_verified_copy_stays_an_error(self):
         result = self.run_helper("verified-index-fallback", "getpatched_apt_update")
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual(self.call_count(), 3)
-        self.assertFalse((self.lists / filename).exists())
 
-    def test_verified_index_restore_retries_when_transform_or_copy_fails(self):
-        url = "https://snapshot.ubuntu.com/ubuntu/20261025T000000Z/dists/focal/main/binary-amd64/Packages"
-        contents = b"Package: verified\nVersion: 1\n\n"
-        digest = hashlib.sha256(contents).hexdigest()
-        cases = (
-            ("snapshot.ubuntu.com_Packages.lz4", "apt-helper"),
-            ("snapshot.ubuntu.com_Packages.gz", "gzip"),
-            ("snapshot.ubuntu.com_Packages.xz", "xz"),
-            ("snapshot.ubuntu.com_Packages", "cp"),
-        )
-
-        for filename, command in cases:
-            with self.subTest(command=command):
+    def test_unusable_verified_cache_stops_before_the_update(self):
+        for case in (dict(tamper=True), dict(name="../Packages"), dict(url="https://snapshot.ubuntu.com/other/index")):
+            with self.subTest(case=case):
                 self.calls.unlink(missing_ok=True)
-                for existing in self.lists.iterdir():
-                    if existing.is_file():
-                        existing.unlink()
-                cache = self.fallback / "index-cache"
-                cache.mkdir(parents=True, exist_ok=True)
-                cache_file = cache / f"cache-{command}"
-                cache_file.write_bytes(contents)
-                (self.fallback / "verified-index-urls").write_text(url + "\n")
-                (self.fallback / "verified-index-mapping.tsv").write_text(
-                    f"{url}\t{cache_file.name}\t{digest}\n"
-                )
+                self.stage_verified_index(**case)
+                result = self.run_helper("verified-index-fallback", "getpatched_apt_update")
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("could not be used", result.stderr)
+                self.assertNotIn(" update", self.calls.read_text())
+
+    def test_verified_index_seeding_fails_when_transform_or_copy_fails(self):
+        self.stage_verified_index()
+        for filename, command in (("snapshot.ubuntu.com_Packages.lz4", "apt-helper"), ("snapshot.ubuntu.com_Packages.gz", "gzip"),
+                                  ("snapshot.ubuntu.com_Packages.xz", "xz"), ("snapshot.ubuntu.com_Packages", "cp")):
+            with self.subTest(command=command):
                 self.write_executable(command, "#!/bin/sh\nexit 1\n")
-
-                result = self.run_helper(
-                    "verified-index-fallback",
-                    "getpatched_apt_update",
-                    target_filename=filename,
-                )
-
+                result = self.run_helper("verified-index-fallback", "getpatched_apt_update", target_filename=filename)
                 self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
-                self.assertEqual(self.call_count(), 6)
-                self.assertNotIn("Using 1 APT index file", result.stdout)
-                self.assertFalse((self.lists / filename).exists())
+                self.assertNotIn("Seeded", result.stdout)
 
     @unittest.skipUnless(shutil.which("apt-get"), "apt-get is unavailable")
     def test_real_apt_indextargets_format_reports_uri_and_cache_filename(self):
@@ -230,6 +214,16 @@ exit 0
         decoded = subprocess.run([helper, "cat-file", str(cached)], capture_output=True, check=False)
         self.assertEqual(decoded.returncode, 0, decoded.stderr.decode(errors="replace"))
         self.assertEqual(decoded.stdout, contents)
+
+    def test_images_copy_recovered_packages_after_apt_can_no_longer_delete_them(self):
+        for name in ("build.Containerfile", "install.Containerfile"):
+            with self.subTest(name=name):
+                text = (SCRIPTS / name).read_text()
+                # docker-clean deletes cached archives after every update and install.
+                order = [text.index(step) for step in (
+                    "/etc/apt/apt.conf.d/docker-clean", "getpatched_apt_update;", 'cp "$archive" /var/cache/apt/archives/',
+                    "getpatched_apt_retry ")]
+                self.assertEqual(order, sorted(order))
 
     def test_clean_install_uses_retry_helper_for_network_apt_operations(self):
         containerfile = (SCRIPTS / "install.Containerfile").read_text()
