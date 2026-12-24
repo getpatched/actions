@@ -55,6 +55,10 @@ class BuildUserTests(unittest.TestCase):
             self.assertEqual((Path(work) / "stock").stat().st_mode & 0o777, 0o700)
             self.assertEqual((Path(work) / "source.dsc").stat().st_mode & 0o777, 0o644)
 
+        source = Path(__file__).with_name("build_ci.py").read_text()
+        body = source[source.index("def main("):]
+        self.assertLess(body.index("prepare_reports(reports)"), body.index("tempfile.TemporaryDirectory("))
+
     def test_command_matches_provenance(self):
         scripts = Path("/tooling/scripts")
         inputs = {}

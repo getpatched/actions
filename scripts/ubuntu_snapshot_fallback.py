@@ -47,7 +47,7 @@ APT_PACKAGE_ERROR = re.compile(
 )
 TRANSIENT_ERROR = re.compile(
     r"\b5\d\d\b|timed?\s*out|could not connect|connection (?:reset|refused|failed)|"
-    r"failed to connect|temporary failure in name resolution",
+    r"failed to connect|unable to connect|temporary failure (?:resolving|in name resolution)",
     re.IGNORECASE,
 )
 
@@ -490,6 +490,15 @@ def _snapshot_index_coordinates(url, profile):
     raise RuntimeError("Failed APT index URL is outside the configured Ubuntu Snapshot target")
 
 
+def _cached_index_is_current(record, cache_dir):
+    """Require both files, and the exact InRelease that authenticated this index."""
+    def matches(name, digest):
+        path = cache_dir / name if name else None
+        return bool(path and path.is_file() and hashlib.sha256(path.read_bytes()).hexdigest() == digest)
+    return (matches(record.get("packagesListCacheFilename"), record.get("packagesListCacheSha256"))
+            and matches(record.get("inReleaseListCacheFilename"), record.get("snapshotInReleaseSha256")))
+
+
 def recover_verified_snapshot_indexes(urls, profile, destination, report_path,
                                       keyring=DEFAULT_KEYRING):
     """Cache failed binary indexes only after checking their signed snapshot hashes."""
@@ -507,11 +516,8 @@ def recover_verified_snapshot_indexes(urls, profile, destination, report_path,
     known = {item["failedSnapshotIndexUrl"]: item for item in report["verifiedIndexes"]}
     requested = sorted(set(urls))
     for url in requested:
-        if url in known:
-            record = known[url]
-            cached = cache_dir / record["packagesListCacheFilename"]
-            if cached.is_file() and hashlib.sha256(cached.read_bytes()).hexdigest() == record["packagesListCacheSha256"]:
-                continue
+        if url in known and _cached_index_is_current(known[url], cache_dir):
+            continue
         snapshot_root, suite, component, architecture, source_uri = _snapshot_index_coordinates(url, profile)
         inrelease_url = f"{snapshot_root}/dists/{suite}/InRelease"
         inrelease = _read_url(inrelease_url, MAX_INDEX_BYTES)
@@ -549,8 +555,11 @@ def recover_verified_snapshot_indexes(urls, profile, destination, report_path,
         report_path.parent.mkdir(parents=True, exist_ok=True)
         report_path.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
     # Keep earlier recoveries. Another index can fail on the next attempt.
+    # APT fetches an index itself when its InRelease was replaced or its files are missing.
     rows = {}
     for record in report["verifiedIndexes"]:
+        if not _cached_index_is_current(record, cache_dir):
+            continue
         rows[record["failedSnapshotIndexUrl"]] = (
             record["packagesListCacheFilename"], record["packagesListCacheSha256"])
         rows[record["snapshotInRelease"]] = (

@@ -54,6 +54,8 @@ class FallbackTests(unittest.TestCase):
             f"Get:1 {SNAPSHOT_URL} 200 OK",
         ))
         self.assertEqual(fallback.failed_snapshot_fetches(output), [SNAPSHOT_URL])
+        for reason in ("Temporary failure resolving 'snapshot.ubuntu.com'", "Unable to connect to snapshot.ubuntu.com:https:"):
+            self.assertEqual(fallback.failed_snapshot_fetches(f"E: Failed to fetch {SNAPSHOT_URL}  {reason}"), [SNAPSHOT_URL])
         # BuildKit prefixes each line with elapsed seconds, which can look like a status.
         permanent = f"#10 12.503 E: Failed to fetch {SNAPSHOT_URL}  404  Not Found [IP: 185.125.190.50 443]"
         self.assertEqual(fallback.failed_snapshot_fetches(permanent), [])
@@ -236,6 +238,17 @@ class FallbackTests(unittest.TestCase):
                 [], PROFILE, root / "apt-fallback", root / "apt-fallback.json", keyring=root / "fixture.gpg")
             self.assertEqual((root / "apt-fallback/verified-index-mapping.tsv").read_text().splitlines(), expected)
             record = json.loads((root / "apt-fallback.json").read_text())["verifiedIndexes"][0]
+            # Never pair an index with an InRelease that did not authenticate it, or list a missing file.
+            for folder, changed in (("apt-fallback", True), ("fresh", False)):
+                if changed:
+                    (root / folder / "index-cache" / release_name).write_bytes(INRELEASE + b"newer")
+                fallback.recover_verified_snapshot_indexes(
+                    [], PROFILE, root / folder, root / "apt-fallback.json", keyring=root / "fixture.gpg")
+                self.assertEqual((root / folder / "verified-index-mapping.tsv").read_text(), "")
+            # The same request recovers both files again.
+            fallback.recover_verified_snapshot_indexes(
+                [failed_url], PROFILE, root / "apt-fallback", root / "apt-fallback.json", keyring=root / "fixture.gpg")
+            self.assertEqual((root / "apt-fallback/verified-index-mapping.tsv").read_text().splitlines(), expected)
             self.assertTrue(record["verified"])
             self.assertEqual(record["packagesIndexSource"], "canonical-mirror")
             self.assertEqual(record["packagesIndexSha256"], hashlib.sha256(PACKAGES_XZ).hexdigest())
