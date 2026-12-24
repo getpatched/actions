@@ -52,17 +52,25 @@ class FallbackTests(unittest.TestCase):
             f"E: Failed to fetch {SNAPSHOT_URL} 503 Service Unavailable",
             "E: Failed to fetch https://example.invalid/pool/main/pkg.deb 503 Service Unavailable",
             f"Get:1 {SNAPSHOT_URL} 200 OK",
-            f"E: Failed to fetch {SNAPSHOT_URL} 404 Not Found",
         ))
         self.assertEqual(fallback.failed_snapshot_fetches(output), [SNAPSHOT_URL])
+        for reason in ("Temporary failure resolving 'snapshot.ubuntu.com'", "Unable to connect to snapshot.ubuntu.com:https:"):
+            self.assertEqual(fallback.failed_snapshot_fetches(f"E: Failed to fetch {SNAPSHOT_URL}  {reason}"), [SNAPSHOT_URL])
+        # BuildKit prefixes each line with elapsed seconds, which can look like a status.
+        permanent = f"#10 12.503 E: Failed to fetch {SNAPSHOT_URL}  404  Not Found [IP: 185.125.190.50 443]"
+        self.assertEqual(fallback.failed_snapshot_fetches(permanent), [])
+        self.assertEqual(fallback.failed_snapshot_fetches(
+            f"E: Failed to fetch {SNAPSHOT_URL}\n503 unrelated"), [])
 
     def test_failed_package_log_selects_only_apt_resolved_suite_and_component(self):
         output = "\n".join((
-            f"#10 12.0 Err:2 {SNAPSHOT_URL} focal/main amd64 libxfixes3 amd64 1:5.0.3-2",
-            f"#10 12.1 E: Failed to fetch {SNAPSHOT_URL} 503 Service Unavailable",
+            "#10 12.0 Err:2 https://snapshot.ubuntu.com/ubuntu/20261025T000000Z focal/main amd64 libxfixes3 amd64 1:5.0.3-2",
+            f"#10 12.1 E: Failed to fetch {SNAPSHOT_URL}  503  Service Unavailable [IP: 185.125.190.50 443]",
         ))
         self.assertEqual(fallback.failed_snapshot_index_hints(output),
                          {SNAPSHOT_URL: ("focal", "main")})
+        ambiguous = output + "\n" + output.replace("focal/main", "focal-updates/main")
+        self.assertEqual(fallback.failed_snapshot_index_hints(ambiguous), {})
 
     def test_only_transient_failed_snapshot_binary_index_urls_are_selected(self):
         index_url = "https://snapshot.ubuntu.com/ubuntu/20261025T000000Z/dists/focal/main/binary-amd64/Packages"
@@ -217,10 +225,30 @@ class FallbackTests(unittest.TestCase):
             cache_path = root / "apt-fallback/index-cache" / cache_name
             self.assertEqual(cache_path.read_bytes(), PACKAGE_RECORD.encode())
             mapping = (root / "apt-fallback/verified-index-mapping.tsv").read_text().splitlines()
-            self.assertEqual(mapping, [
-                f"{failed_url}\t{cache_name}\t{hashlib.sha256(PACKAGE_RECORD.encode()).hexdigest()}"
-            ])
+            release_name = "snapshot.ubuntu.com_ubuntu_20261025T000000Z_dists_focal_InRelease"
+            self.assertEqual((root / "apt-fallback/index-cache" / release_name).read_bytes(), INRELEASE)
+            expected = [
+                "https://snapshot.ubuntu.com/ubuntu/20261025T000000Z/dists/focal/InRelease"
+                f"\t{release_name}\t{hashlib.sha256(INRELEASE).hexdigest()}",
+                f"{failed_url}\t{cache_name}\t{hashlib.sha256(PACKAGE_RECORD.encode()).hexdigest()}",
+            ]
+            self.assertEqual(mapping, expected)
+            # A later attempt that fails elsewhere must keep the earlier recovery.
+            fallback.recover_verified_snapshot_indexes(
+                [], PROFILE, root / "apt-fallback", root / "apt-fallback.json", keyring=root / "fixture.gpg")
+            self.assertEqual((root / "apt-fallback/verified-index-mapping.tsv").read_text().splitlines(), expected)
             record = json.loads((root / "apt-fallback.json").read_text())["verifiedIndexes"][0]
+            # Never pair an index with an InRelease that did not authenticate it, or list a missing file.
+            for folder, changed in (("apt-fallback", True), ("fresh", False)):
+                if changed:
+                    (root / folder / "index-cache" / release_name).write_bytes(INRELEASE + b"newer")
+                fallback.recover_verified_snapshot_indexes(
+                    [], PROFILE, root / folder, root / "apt-fallback.json", keyring=root / "fixture.gpg")
+                self.assertEqual((root / folder / "verified-index-mapping.tsv").read_text(), "")
+            # The same request recovers both files again.
+            fallback.recover_verified_snapshot_indexes(
+                [failed_url], PROFILE, root / "apt-fallback", root / "apt-fallback.json", keyring=root / "fixture.gpg")
+            self.assertEqual((root / "apt-fallback/verified-index-mapping.tsv").read_text().splitlines(), expected)
             self.assertTrue(record["verified"])
             self.assertEqual(record["packagesIndexSource"], "canonical-mirror")
             self.assertEqual(record["packagesIndexSha256"], hashlib.sha256(PACKAGES_XZ).hexdigest())
@@ -247,7 +275,7 @@ class FallbackTests(unittest.TestCase):
                 index_hints={SNAPSHOT_URL: ("focal", "main")},
             )
             self.assertEqual(verified, [SNAPSHOT_URL])
-            package_path = destination / "libxfixes3_5.0.3-2_amd64.deb"
+            package_path = destination / "libxfixes3_1%3a5.0.3-2_amd64.deb"
             self.assertEqual(package_path.read_bytes(), PACKAGE)
             report = json.loads(report_path.read_text())
             self.assertTrue(report["verifiedPackages"][0]["verified"])
@@ -351,7 +379,7 @@ class FallbackTests(unittest.TestCase):
                     [SNAPSHOT_URL], PROFILE, root / "apt-fallback", root / "report.json",
                     keyring=root / "fixture.gpg",
                 )
-            self.assertFalse((root / "apt-fallback/libxfixes3_5.0.3-2_amd64.deb").exists())
+            self.assertFalse((root / "apt-fallback/libxfixes3_1%3a5.0.3-2_amd64.deb").exists())
 
     def test_recovery_fails_closed_on_unpinned_timestamp_and_distribution(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -418,8 +446,8 @@ class FallbackTests(unittest.TestCase):
             report = root / "apt-fallback.json"
             fallback.download_verified_fallbacks([SNAPSHOT_URL], PROFILE, root / "build", report)
             fallback.download_verified_fallbacks([SNAPSHOT_URL], PROFILE, root / "install", report)
-            self.assertTrue((root / "build/libxfixes3_5.0.3-2_amd64.deb").is_file())
-            self.assertTrue((root / "install/libxfixes3_5.0.3-2_amd64.deb").is_file())
+            self.assertTrue((root / "build/libxfixes3_1%3a5.0.3-2_amd64.deb").is_file())
+            self.assertTrue((root / "install/libxfixes3_1%3a5.0.3-2_amd64.deb").is_file())
             self.assertEqual(find_package.call_count, 1)
 
     def test_docker_build_retries_only_after_verified_recovery(self):

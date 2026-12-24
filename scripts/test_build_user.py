@@ -4,7 +4,7 @@ import subprocess
 import tempfile
 import unittest
 
-from build_ci import build_invocation
+from build_ci import build_invocation, prepare_reports
 from suite_policy import build_user
 
 
@@ -43,6 +43,21 @@ class BuildUserTests(unittest.TestCase):
             marker.symlink_to("missing")
             with self.assertRaises(ValueError):
                 select()
+
+    def test_private_reports_keep_mounted_inputs_readable(self):
+        with tempfile.TemporaryDirectory() as work:
+            previous = os.umask(0o077)
+            try:
+                prepare_reports(Path(work) / "stock")
+                (Path(work) / "source.dsc").write_text("public input")
+            finally:
+                os.umask(previous)
+            self.assertEqual((Path(work) / "stock").stat().st_mode & 0o777, 0o700)
+            self.assertEqual((Path(work) / "source.dsc").stat().st_mode & 0o777, 0o644)
+
+        source = Path(__file__).with_name("build_ci.py").read_text()
+        body = source[source.index("def main("):]
+        self.assertLess(body.index("prepare_reports(reports)"), body.index("tempfile.TemporaryDirectory("))
 
     def test_command_matches_provenance(self):
         scripts = Path("/tooling/scripts")
